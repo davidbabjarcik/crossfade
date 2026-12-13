@@ -1,0 +1,1165 @@
+<!DOCTYPE html>
+<html lang="sk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Prelínač</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230f1113'/%3E%3Cpath d='M5 10c8 0 14 12 22 12' fill='none' stroke='%23ffb347' stroke-width='3.2' stroke-linecap='round'/%3E%3Cpath d='M5 22c8 0 14-12 22-12' fill='none' stroke='%23e8e6e3' stroke-width='3.2' stroke-linecap='round'/%3E%3C/svg%3E">
+<style>
+  :root {
+    --bg: #0f1113; --panel: #16191c; --line: #262a2f; --text: #e8e6e3;
+    --muted: #8b9096; --accent: #ffb347; --accent-dim: rgba(255,179,71,.18); --bad: #e5675c;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; }
+  body { background: var(--bg); color: var(--text); font: 14px/1.4 system-ui, -apple-system, "Segoe UI", sans-serif; display: grid; grid-template-columns: 232px 1fr; }
+  button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; }
+  input { font: inherit; color: inherit; }
+  .btn { padding: 7px 12px; border: 1px solid var(--line); border-radius: 7px; background: var(--panel); white-space: nowrap; }
+  .btn:hover { border-color: #3a4047; }
+  .btn.primary { background: var(--text); color: var(--bg); border-color: var(--text); font-weight: 600; }
+  .btn.primary:hover { background: #fff; }
+  .btn:disabled { opacity: .45; cursor: default; }
+
+  /* sidebar */
+  aside { border-right: 1px solid var(--line); display: flex; flex-direction: column; min-height: 0; overflow: auto; padding: 16px 10px; }
+  .brand { display: flex; align-items: center; gap: 10px; padding: 0 10px 18px; font-weight: 650; font-size: 17px; }
+  .brand svg { width: 30px; height: 30px; flex: none; }
+  #navs { display: flex; flex-direction: column; gap: 2px; }
+  .nav { display: flex; align-items: center; gap: 10px; width: 100%; text-align: left; padding: 7px 10px; border-radius: 7px; color: var(--muted); }
+  .nav:hover { background: #171a1d; color: var(--text); }
+  .nav.sel { background: #1f2327; color: var(--text); }
+  .nav svg { width: 17px; height: 17px; fill: currentColor; flex: none; }
+  .nav .live { color: var(--accent); }
+  .nav .name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .nav .cnt { margin-left: auto; font-size: 12px; font-variant-numeric: tabular-nums; color: var(--muted); }
+  .nav.droptarget { background: var(--accent-dim); color: var(--text); }
+  .side-h { display: flex; align-items: center; justify-content: space-between; padding: 18px 10px 6px; color: var(--muted); font-size: 13px; }
+  .side-h button { width: 26px; height: 26px; border-radius: 6px; font-size: 19px; line-height: 1; color: var(--muted); }
+  .side-h button:hover { background: #1f2327; color: var(--text); }
+
+  /* main */
+  main { display: flex; flex-direction: column; min-height: 0; min-width: 0; max-width: 1000px; width: 100%; margin: 0 auto; padding: 18px 24px 0; }
+  .player { position: relative; padding: 6px 2px 16px; overflow: hidden; border-bottom: 1px solid var(--line); }
+  #viz { position: absolute; left: 0; right: 0; bottom: 0; width: 100%; height: 110px; opacity: .35; pointer-events: none; }
+  .now { position: relative; min-height: 64px; }
+  .now .artist { color: var(--muted); font-size: 14px; margin-top: 2px; }
+  .now .title { font-size: 22px; font-weight: 650; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .now .next { color: var(--muted); font-size: 12.5px; margin-top: 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .now .next b { color: var(--text); font-weight: 550; }
+  .fading { color: var(--accent); }
+
+  .progress { position: relative; display: flex; align-items: center; gap: 10px; margin-top: 16px; font-variant-numeric: tabular-nums; font-size: 12px; color: var(--muted); }
+  .bar { position: relative; flex: 1; height: 8px; border-radius: 4px; background: #23272c; cursor: pointer; overflow: hidden; }
+  .bar > div { position: absolute; top: 0; bottom: 0; }
+  .bar .skip { background: #191c1f; }
+  .bar .mix { background: rgba(255,179,71,.45); }
+  .bar .fill { left: 0; background: var(--text); border-radius: 4px; opacity: .85; }
+
+  .controls { position: relative; display: flex; align-items: center; gap: 6px; margin-top: 14px; }
+  .ic { width: 38px; height: 38px; border-radius: 50%; display: grid; place-items: center; color: var(--muted); }
+  .ic:hover { color: var(--text); background: #1f2327; }
+  .ic.on { color: var(--accent); }
+  .ic svg { width: 20px; height: 20px; fill: currentColor; }
+  .play { width: 48px; height: 48px; background: var(--text); color: var(--bg); }
+  .play:hover { background: #fff; color: var(--bg); }
+  .vol { margin-left: auto; display: flex; align-items: center; gap: 8px; color: var(--muted); }
+  input[type=range] { accent-color: var(--accent); }
+
+  .settings { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 22px; padding: 10px 2px; color: var(--muted); font-size: 13px; border-bottom: 1px solid var(--line); }
+  .settings label { display: flex; align-items: center; gap: 8px; cursor: pointer; }
+  .settings output { color: var(--text); min-width: 34px; font-variant-numeric: tabular-nums; }
+
+  .vhead { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding: 14px 2px 8px; }
+  .vtitle { font-size: 18px; font-weight: 650; margin: 0; background: none; border: 0; border-bottom: 1px solid transparent; padding: 2px 0; min-width: 120px; flex: 1 1 160px; }
+  input.vtitle:hover { border-bottom-color: var(--line); }
+  input.vtitle:focus { outline: none; border-bottom-color: var(--muted); }
+  .vsub { color: var(--muted); font-size: 12.5px; width: 100%; margin-top: -4px; }
+  .search { padding: 6px 10px; border: 1px solid var(--line); border-radius: 7px; background: var(--bg); width: 170px; }
+  .search:focus { outline: none; border-color: #3a4047; }
+  .notice { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; color: var(--muted); font-size: 13px; padding: 6px 2px 10px; }
+  .notice[hidden] { display: none; }
+  .meter { flex: 1; min-width: 120px; height: 6px; background: #23272c; border-radius: 3px; overflow: hidden; }
+  .meter > div { height: 100%; background: var(--accent); }
+  .notice a { color: var(--text); }
+
+  .list { flex: 1; overflow: auto; padding-bottom: 20px; min-height: 120px; }
+  .row { display: grid; grid-template-columns: 40px 1fr 160px 54px 58px; align-items: center; gap: 8px; padding: 7px 6px; border-radius: 7px; cursor: default; }
+  .row:hover { background: #171a1d; }
+  .row .n { color: var(--muted); text-align: right; font-variant-numeric: tabular-nums; font-size: 12px; }
+  .row .t { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .row .t small { color: var(--muted); margin-left: 6px; font-size: 12.5px; }
+  .row .info { color: var(--muted); font-size: 11.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .row .d { color: var(--muted); text-align: right; font-variant-numeric: tabular-nums; font-size: 12px; }
+  .row .acts { display: flex; justify-content: flex-end; gap: 2px; opacity: 0; }
+  .row:hover .acts { opacity: 1; }
+  .row .acts button { width: 26px; height: 26px; border-radius: 6px; color: var(--muted); font-size: 16px; line-height: 1; }
+  .row .acts button:hover { color: var(--text); background: #23272c; }
+  .row .acts button.rm:hover { color: var(--bad); }
+  .row.cur { background: var(--accent-dim); }
+  .row.cur .n { color: var(--accent); }
+  .row.dim { opacity: .45; }
+  .row.drop-above { box-shadow: inset 0 2px 0 var(--accent); }
+  .row.drop-below { box-shadow: inset 0 -2px 0 var(--accent); }
+  .day { color: var(--muted); font-size: 12.5px; padding: 16px 6px 4px; }
+  .day:first-child { padding-top: 4px; }
+  .empty { margin: 30px auto; max-width: 460px; text-align: center; color: var(--muted); padding: 0 20px; }
+  .empty.click { cursor: pointer; }
+  .empty b { color: var(--text); display: block; font-size: 15px; margin-bottom: 6px; }
+
+  .credits { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 4px 12px; padding: 8px 0 10px; border-top: 1px solid var(--line); color: var(--muted); font-size: 12px; }
+  .credits nav { display: flex; gap: 2px; }
+  .credits a { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 7px; color: var(--muted); }
+  .credits a:hover { background: #1f2327; color: var(--text); }
+  .credits svg { width: 15px; height: 15px; }
+
+  @media (max-width: 760px) {
+    body { grid-template-columns: 1fr; grid-template-rows: auto 1fr; }
+    aside { flex-direction: row; align-items: center; border-right: 0; border-bottom: 1px solid var(--line); padding: 8px; overflow-x: auto; overflow-y: hidden; }
+    .brand { padding: 0 10px 0 4px; }
+    .brand span { display: none; }
+    #navs { flex-direction: row; gap: 2px; }
+    .nav { width: auto; white-space: nowrap; }
+    .nav .cnt { display: none; }
+    .side-h { padding: 0 4px; }
+    .side-h span { display: none; }
+    main { padding: 12px 12px 0; overflow: auto; }
+    .list { overflow: visible; }
+    .row { grid-template-columns: 30px 1fr 44px 58px; }
+    .row .info { display: none; }
+    .vol input { width: 70px; }
+    .search { width: 100%; }
+  }
+  #drop { position: fixed; inset: 0; background: rgba(15,17,19,.88); display: none; place-items: center; font-size: 20px; border: 3px dashed var(--accent); z-index: 10; pointer-events: none; }
+  #drop.show { display: grid; }
+  #toast { position: fixed; left: 50%; bottom: 22px; transform: translateX(-50%); background: #23272c; border: 1px solid var(--line); padding: 9px 14px; border-radius: 8px; display: none; z-index: 11; }
+</style>
+</head>
+<body>
+<aside>
+  <div class="brand">
+    <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M4 9.5c8.5 0 15 13 24 13" fill="none" stroke="#ffb347" stroke-width="3.2" stroke-linecap="round"/><path d="M4 22.5c8.5 0 15-13 24-13" fill="none" stroke="#e8e6e3" stroke-width="3.2" stroke-linecap="round"/></svg>
+    <span>Prelínač</span>
+  </div>
+  <div id="navs"></div>
+</aside>
+
+<main>
+  <section class="player">
+    <canvas id="viz"></canvas>
+    <div class="now">
+      <div class="title" id="nowTitle">Zatiaľ nič nehrá</div>
+      <div class="artist" id="nowArtist">&nbsp;</div>
+      <div class="next" id="nowNext">&nbsp;</div>
+    </div>
+    <div class="progress">
+      <span id="tCur">0:00</span>
+      <div class="bar" id="bar">
+        <div class="skip" id="bSkipA"></div>
+        <div class="mix" id="bMix"></div>
+        <div class="skip" id="bSkipB"></div>
+        <div class="fill" id="bFill"></div>
+      </div>
+      <span id="tLeft">0:00</span>
+    </div>
+    <div class="controls">
+      <button class="ic" id="shuffle" title="Náhodne"><svg viewBox="0 0 24 24"><path d="M10.6 9.2 5.4 4 4 5.4l5.2 5.2 1.4-1.4ZM14.5 4l2 2L4 18.6 5.4 20 18 7.5l2 2V4h-5.5Zm.3 9.4-1.4 1.4 3.1 3.1-2 2.1H20v-5.5l-2 2-3.2-3.1Z"/></svg></button>
+      <button class="ic" id="prev" title="Predošlá (←)"><svg viewBox="0 0 24 24"><path d="M6 6h2v12H6zm3.5 6 8.5 6V6z"/></svg></button>
+      <button class="ic play" id="play" title="Hrať / pauza (medzerník)"><svg viewBox="0 0 24 24" id="playIcon"><path d="M8 5v14l11-7z"/></svg></button>
+      <button class="ic" id="next" title="Ďalšia, prelínanie hneď (→)"><svg viewBox="0 0 24 24"><path d="M6 18l8.5-6L6 6v12zM16 6v12h2V6h-2z"/></svg></button>
+      <button class="ic" id="repeat" title="Opakovať playlist"><svg viewBox="0 0 24 24"><path d="M7 7h10v3l4-4-4-4v3H5v6h2V7zm10 10H7v-3l-4 4 4 4v-3h12v-6h-2v4z"/></svg></button>
+      <div class="vol">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><path d="M3 9v6h4l5 5V4L7 9H3zm13.5 3A4.5 4.5 0 0 0 14 7.97v8.05A4.5 4.5 0 0 0 16.5 12z"/></svg>
+        <input type="range" id="vol" min="0" max="1" step="0.01" title="Hlasitosť">
+      </div>
+    </div>
+  </section>
+
+  <section class="settings">
+    <label title="Ako dlho sa dve skladby prekrývajú">Prelínanie
+      <input type="range" id="fade" min="0" max="20" step="0.5"><output id="fadeOut"></output></label>
+    <label title="Preskočí ticho na začiatku a nebude čakať na stíšenie do ticha na konci. Prelínať začne, keď skladba začne doznievať.">
+      <input type="checkbox" id="smart"> Preskočiť ticho a doznievanie</label>
+    <label title="Odchádzajúcej skladbe počas prelínania postupne ubudnú basy a nová ich prevezme, aby sa dve basové linky nebili">
+      <input type="checkbox" id="bassSwap"> Výmena basov pri prelínaní</label>
+    <label title="Hlasitejšie skladby stíši, tichšie zosilní">
+      <input type="checkbox" id="norm"> Vyrovnať hlasitosť</label>
+  </section>
+
+  <section class="vhead" id="vhead"></section>
+  <div class="notice" id="notice" hidden></div>
+  <div class="notice" id="exportBox" hidden></div>
+  <section class="list" id="list"></section>
+  <footer class="credits">
+    <span>Made by DejvoLD © 2026</span>
+    <span>Prelínač v1.0.0</span>
+    <nav>
+      <a href="https://www.instagram.com/david.babjarcik/" target="_blank" rel="noreferrer" title="Instagram" aria-label="Instagram"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.25" cy="6.75" r=".9" fill="currentColor" stroke="none"/></svg></a>
+      <a href="https://discord.com/users/521259942204932096" target="_blank" rel="noreferrer" title="Discord" aria-label="Discord"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M20.317 4.3698a19.7913 19.7913 0 00-4.8851-1.5152.0741.0741 0 00-.0785.0371c-.211.3753-.4447.8648-.6083 1.2495-1.8447-.2762-3.68-.2762-5.4868 0-.1636-.3933-.4058-.8742-.6177-1.2495a.077.077 0 00-.0785-.037 19.7363 19.7363 0 00-4.8852 1.515.0699.0699 0 00-.0321.0277C.5334 9.0458-.319 13.5799.0992 18.0578a.0824.0824 0 00.0312.0561c2.0528 1.5076 4.0413 2.4228 5.9929 3.0294a.0777.0777 0 00.0842-.0276c.4616-.6304.8731-1.2952 1.226-1.9942a.076.076 0 00-.0416-.1057c-.6528-.2476-1.2743-.5495-1.8722-.8923a.077.077 0 01-.0076-.1277c.1258-.0943.2517-.1923.3718-.2914a.0743.0743 0 01.0776-.0105c3.9278 1.7933 8.18 1.7933 12.0614 0a.0739.0739 0 01.0785.0095c.1202.099.246.1981.3728.2924a.077.077 0 01-.0066.1276 12.2986 12.2986 0 01-1.873.8914.0766.0766 0 00-.0407.1067c.3604.698.7719 1.3628 1.225 1.9932a.076.076 0 00.0842.0286c1.961-.6067 3.9495-1.5219 6.0023-3.0294a.077.077 0 00.0313-.0552c.5004-5.177-.8382-9.6739-3.5485-13.6604a.061.061 0 00-.0312-.0286zM8.02 15.3312c-1.1825 0-2.1569-1.0857-2.1569-2.419 0-1.3332.9555-2.4189 2.157-2.4189 1.2108 0 2.1757 1.0952 2.1568 2.419 0 1.3332-.9555 2.4189-2.1569 2.4189zm7.9748 0c-1.1825 0-2.1569-1.0857-2.1569-2.419 0-1.3332.9554-2.4189 2.1569-2.4189 1.2108 0 2.1757 1.0952 2.1568 2.419 0 1.3332-.946 2.4189-2.1568 2.4189Z"/></svg></a>
+      <a href="https://www.linkedin.com/in/d%C3%A1vid-babjar%C4%8D%C3%ADk-45814a387/" target="_blank" rel="noreferrer" title="LinkedIn" aria-label="LinkedIn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="M8 11v6"/><circle cx="8" cy="7.75" r=".9" fill="currentColor" stroke="none"/><path d="M12 17v-6m0 2.5c0-1.5 1-2.5 2.25-2.5S16.5 12 16.5 13.5V17"/></svg></a>
+      <a href="https://github.com/davidbabjarcik" target="_blank" rel="noreferrer" title="GitHub" aria-label="GitHub"><svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27s1.36.09 2 .27c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg></a>
+    </nav>
+  </footer>
+</main>
+
+<input type="file" id="fileIn" multiple accept="audio/*,.flac,.opus,.m4a" hidden>
+<input type="file" id="dirIn" webkitdirectory multiple hidden>
+<div id="drop">Pusti skladby alebo priečinok</div>
+<div id="toast"></div>
+
+<script src="lame.min.js"></script>
+<script>
+'use strict';
+// ================= basics =================
+const S = Object.assign({ fade: 8, smart: true, norm: true, bassSwap: true, shuffle: false, repeat: true, vol: 0.85 },
+  (() => { try { return JSON.parse(localStorage.getItem('prelinac.settings')) || {}; } catch { return {}; } })());
+const saveS = () => localStorage.setItem('prelinac.settings', JSON.stringify(S));
+const $ = id => document.getElementById(id);
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const AUDIO_EXT = /\.(mp3|m4a|aac|mp4|wav|flac|ogg|oga|opus|webm|aif|aiff)$/i;
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const fmt = s => { if (!isFinite(s) || s < 0) s = 0; s = Math.floor(s); const h = Math.floor(s / 3600), m = Math.floor(s / 60) % 60, x = String(s % 60).padStart(2, '0'); return h ? `${h}:${String(m).padStart(2, '0')}:${x}` : `${m}:${x}`; };
+const skladieb = n => n === 1 ? '1 skladba' : n >= 2 && n <= 4 ? n + ' skladby' : n + ' skladieb';
+const shuffleArr = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.random() * (i + 1) | 0; [a[i], a[j]] = [a[j], a[i]]; } return a; };
+let toastT = null;
+function toast(msg) { const e = $('toast'); e.textContent = msg; e.style.display = 'block'; clearTimeout(toastT); toastT = setTimeout(() => (e.style.display = 'none'), 2800); }
+
+// ================= storage (IndexedDB) =================
+let dbp = null;
+function db() {
+  return dbp ||= new Promise((res, rej) => {
+    const r = indexedDB.open('prelinac', 1);
+    r.onupgradeneeded = () => { const d = r.result; d.createObjectStore('files', { keyPath: 'key' }); d.createObjectStore('playlists', { keyPath: 'id' }); d.createObjectStore('kv'); };
+    r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error);
+  });
+}
+async function dbReq(store, mode, fn) {
+  const d = await db();
+  return new Promise((res, rej) => {
+    const t = d.transaction(store, mode); const req = fn(t.objectStore(store));
+    t.oncomplete = () => res(req ? req.result : undefined); t.onerror = () => rej(t.error); t.onabort = () => rej(t.error);
+  });
+}
+const dbAll = s => dbReq(s, 'readonly', st => st.getAll()).catch(() => []);
+const dbGet = (s, k) => dbReq(s, 'readonly', st => st.get(k)).catch(() => undefined);
+const dbDel = (s, k) => dbReq(s, 'readwrite', st => st.delete(k)).catch(() => {});
+async function dbPut(s, v, k) {
+  try { await dbReq(s, 'readwrite', st => st.put(v, k)); }
+  catch (e) { if (v && v.handle) { const c = { ...v }; delete c.handle; try { await dbReq(s, 'readwrite', st => st.put(c, k)); } catch {} } }
+}
+const timers = {};
+const later = (name, fn, ms = 400) => { clearTimeout(timers[name]); timers[name] = setTimeout(fn, ms); };
+
+// ================= library, playlists, queue, history =================
+const lib = new Map();          // key -> track
+let nextId = 1;
+let playlists = [];             // {id, name, keys, created}
+let queue = [];                 // upcoming tracks, queue[0] plays next
+let queueSource = null;         // playlist id the queue refills from
+let hist = [];                  // [{key, title, artist, at}], newest first
+let view = (() => { try { return JSON.parse(localStorage.getItem('prelinac.view')) || { type: 'queue' }; } catch { return { type: 'queue' }; } })();
+let query = '';
+
+function parseName(name) {
+  const base = name.replace(/\.[^.]+$/, '').replace(/_/g, ' ').trim();
+  const m = base.match(/^(?:\d{1,3}[\s.\-]+)?(.+?)\s+[-–]\s+(.+)$/);
+  return m ? { artist: m[1].trim(), title: m[2].trim() } : { artist: '', title: base };
+}
+function makeTrack(m) {
+  const t = { id: nextId++, key: m.key, name: m.name, path: m.path, size: m.size, handle: m.handle || null, file: null, ...parseName(m.name) };
+  if (m.an) { Object.assign(t, m.an); t.analyzed = true; }
+  lib.set(t.key, t);
+  return t;
+}
+function saveMeta(t) {
+  const an = t.analyzed && !t.noAnalysis ? { dur: t.dur, start: t.start, end: t.end, fullEnd: t.fullEnd, gain: t.gain, loud: t.loud } : null;
+  dbPut('files', { key: t.key, name: t.name, path: t.path, size: t.size, handle: t.handle || undefined, an });
+}
+const playable = t => !!t && !t.error && !t.blocked && !!(t.file || t.handle);
+const label = t => (t.artist ? t.artist + ' - ' : '') + t.title;
+
+const plById = id => playlists.find(p => p.id === id);
+const plTracks = pl => pl.keys.map(k => lib.get(k)).filter(Boolean);
+const savePl = pl => dbPut('playlists', { id: pl.id, name: pl.name, keys: pl.keys, created: pl.created });
+function newPlaylist(name) {
+  let n = playlists.length + 1;
+  while (!name && playlists.some(p => p.name === 'Playlist ' + n)) n++;
+  const pl = { id: 'p' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), name: name || 'Playlist ' + n, keys: [], created: Date.now() };
+  playlists.push(pl); savePl(pl);
+  return pl;
+}
+function deletePlaylist(pl) {
+  if (!confirm(`Zmazať playlist „${pl.name}“? Skladby na disku zostanú.`)) return;
+  playlists = playlists.filter(p => p !== pl); dbDel('playlists', pl.id);
+  if (queueSource === pl.id) queueSource = null;
+  setView({ type: 'queue' });
+  refreshUpNext();
+}
+
+const saveQueue = () => later('queue', () => dbPut('kv', { source: queueSource, keys: (current ? [current.key] : []).concat(queue.map(t => t.key)) }, 'queue'));
+const saveHist = () => later('hist', () => dbPut('kv', hist, 'history'), 800);
+function addHistory(t) {
+  if (hist[0] && hist[0].key === t.key && Date.now() - hist[0].at < 15000) return;
+  hist.unshift({ key: t.key, title: t.title, artist: t.artist, at: Date.now() });
+  if (hist.length > 3000) hist.length = 3000;
+  saveHist();
+}
+
+// ================= audio graph =================
+let ctx = null, master = null, analyser = null;
+const decks = [];
+let active = null, current = null, upNext = null, fadeInfo = null;
+let gen = 0, busy = false;
+const sessionStack = [];
+
+function ensureCtx() {
+  if (ctx) return;
+  ctx = new AudioContext();
+  master = ctx.createGain(); master.gain.value = S.vol * S.vol;
+  const limiter = ctx.createDynamicsCompressor();
+  limiter.threshold.value = -1; limiter.knee.value = 0; limiter.ratio.value = 20; limiter.attack.value = 0.002; limiter.release.value = 0.15;
+  analyser = ctx.createAnalyser(); analyser.fftSize = 2048; analyser.smoothingTimeConstant = 0.8;
+  master.connect(limiter).connect(analyser).connect(ctx.destination);
+  decks.push(new Deck(), new Deck());
+}
+function setParam(p, v) { const n = ctx.currentTime; p.cancelScheduledValues(n); p.setValueAtTime(v, n); }
+
+class Deck {
+  constructor() {
+    this.el = new Audio(); this.el.preload = 'auto';
+    this.normG = ctx.createGain();
+    this.hp = ctx.createBiquadFilter(); this.hp.type = 'highpass'; this.hp.frequency.value = 10; this.hp.Q.value = 0.707;
+    this.fadeG = ctx.createGain(); this.fadeG.gain.value = 0;
+    ctx.createMediaElementSource(this.el).connect(this.normG).connect(this.hp).connect(this.fadeG).connect(master);
+    this.track = null; this.url = null; this.timer = null;
+    this.el.addEventListener('ended', () => onEnded(this));
+    this.el.addEventListener('error', () => onDeckError(this));
+  }
+  load(t) { this.clear(); this.track = t; this.url = URL.createObjectURL(t.file); this.el.src = this.url; this.applyNorm(true); }
+  applyNorm(instant) {
+    if (!this.track) return;
+    const g = S.norm && this.track.gain ? this.track.gain : 1;
+    if (instant) setParam(this.normG.gain, g);
+    else { const n = ctx.currentTime; this.normG.gain.cancelScheduledValues(n); this.normG.gain.setTargetAtTime(g, n, 0.4); }
+  }
+  clear() {
+    clearTimeout(this.timer); this.timer = null;
+    this.el.pause();
+    if (this.url) { this.el.removeAttribute('src'); this.el.load(); URL.revokeObjectURL(this.url); this.url = null; }
+    this.track = null;
+    setParam(this.fadeG.gain, 0); setParam(this.hp.frequency, 10);
+  }
+}
+
+// Equal-power crossfade; optional bass swap (outgoing loses bass first, incoming gets it later).
+function crossfade(inc, out, dur) {
+  const n = ctx.currentTime, N = 128, from = out.fadeG.gain.value;
+  const cin = new Float32Array(N), cout = new Float32Array(N);
+  for (let i = 0; i < N; i++) { const x = i / (N - 1); cin[i] = Math.sin(x * Math.PI / 2); cout[i] = from * Math.cos(x * Math.PI / 2); }
+  for (const [p, c] of [[inc.fadeG.gain, cin], [out.fadeG.gain, cout]]) {
+    p.cancelScheduledValues(n);
+    try { p.setValueCurveAtTime(c, n, dur); } catch { p.setValueAtTime(c[0], n); p.linearRampToValueAtTime(c[N - 1], n + dur); }
+  }
+  if (S.bassSwap && dur >= 1.5) {
+    const ho = out.hp.frequency, hi = inc.hp.frequency;
+    ho.cancelScheduledValues(n); ho.setValueAtTime(Math.max(10, ho.value), n); ho.exponentialRampToValueAtTime(500, n + dur * 0.6);
+    hi.cancelScheduledValues(n); hi.setValueAtTime(500, n); hi.setValueAtTime(500, n + dur * 0.4); hi.exponentialRampToValueAtTime(10, n + dur);
+  }
+  clearTimeout(out.timer);
+  fadeInfo = { from: out, start: n, dur };
+  out.timer = setTimeout(() => { if (out !== active) out.clear(); if (fadeInfo && fadeInfo.from === out) fadeInfo = null; }, dur * 1000 + 150);
+}
+function finishFade() {
+  if (!fadeInfo) return;
+  fadeInfo.from.clear();
+  setParam(active.fadeG.gain, 1); setParam(active.hp.frequency, 10);
+  fadeInfo = null;
+}
+const waitMeta = el => el.readyState >= 1 ? Promise.resolve() : new Promise((res, rej) => {
+  el.addEventListener('loadedmetadata', res, { once: true });
+  el.addEventListener('error', () => rej(el.error), { once: true });
+});
+
+// ================= where to mix =================
+// start: where the music begins; mixAt: when to start blending into the next track.
+// A track that fades out gets mixed as soon as the fade-out begins, so the next one never comes in over silence.
+function points(t, dur) {
+  dur = t.dur || dur || 0;
+  const smart = S.smart && t.analyzed && !t.noAnalysis;
+  const start = smart ? t.start : 0;
+  const end = smart ? Math.min(t.end, dur) : dur;
+  const fullEnd = smart ? Math.min(t.fullEnd, end) : end;
+  const fade = Math.min(S.fade, Math.max(0, (end - start) * 0.4));
+  let mixAt = Math.min(fullEnd, end - fade);
+  mixAt = Math.max(mixAt, end - fade - 20, start + 1);
+  return { start, end, mixAt, fade, dur };
+}
+
+// ================= transport =================
+async function startTrack(t, mode) {
+  if (!t) return;
+  ensureCtx();
+  if (ctx.state !== 'running') ctx.resume();
+  const my = ++gen;
+  busy = true;
+  const skip = msg => { toast(msg); dropFromQueue(t); busy = false; refreshUpNext(); if (upNext && upNext !== t) startTrack(upNext, mode); };
+  try {
+    if (!t.file) {
+      const ok = await ensureAccess(t);
+      if (my !== gen) return;
+      if (!ok) { t.blocked = true; skip('Skladbu treba znova sprístupniť: ' + t.title); return; }
+    }
+    const out = active && active.track ? active : null;
+    const inc = decks[0] === out ? decks[1] : decks[0];
+    requestAnalysis(t, true);
+    if (!t.analyzed) await Promise.race([analysisOf(t), sleep(2500)]);
+    if (my !== gen) return;
+
+    inc.load(t);
+    try { await waitMeta(inc.el); }
+    catch { if (my === gen) { t.error = true; inc.clear(); skip('Nedá sa prehrať: ' + t.title); } return; }
+    if (my !== gen) return;
+
+    inc.el.currentTime = points(t, inc.el.duration).start;
+    try { await inc.el.play(); }
+    catch { if (my === gen) { inc.clear(); toast('Klikni na Hrať'); } return; }
+    if (my !== gen) return;
+
+    const outPlaying = out && !out.el.paused;
+    const dur = mode === 'cut' ? 0 : Math.max(0, Math.min(S.fade, typeof mode === 'number' ? mode : S.fade));
+    current = t; active = inc;
+    takeFromQueue(t);
+    if (sessionStack[sessionStack.length - 1] !== t) sessionStack.push(t);
+    addHistory(t);
+    if (outPlaying && dur > 0.05) crossfade(inc, out, dur);
+    else { if (out) out.clear(); fadeInfo = null; setParam(inc.fadeG.gain, 1); }
+    refreshUpNext();
+    updateMediaSession();
+    render();
+  } finally {
+    if (my === gen) busy = false;
+  }
+}
+function takeFromQueue(t) {
+  const qi = queue.indexOf(t);
+  if (qi < 0) return;
+  queue = queue.slice(0, qi).filter(playable).concat(queue.slice(qi + 1));
+}
+function dropFromQueue(t) { queue = queue.filter(x => x !== t); }
+
+function onEnded(deck) {
+  if (deck !== active) { deck.clear(); return; }
+  if (busy) return;
+  refreshUpNext();
+  if (upNext) startTrack(upNext, 'cut'); else render();
+}
+function onDeckError(deck) {
+  if (!deck.track || deck !== active || busy) return;
+  deck.track.error = true;
+  toast('Chyba pri prehrávaní: ' + deck.track.title);
+  refreshUpNext();
+  if (upNext) startTrack(upNext, 'cut');
+}
+const playing = () => !!(active && active.track && !active.el.paused);
+
+function togglePlay() {
+  ensureCtx();
+  if (ctx.state !== 'running') ctx.resume();
+  if (!active || !active.track) {
+    refreshUpNext();
+    if (upNext) startTrack(upNext, 'cut');
+    else if (view.type === 'pl' && plById(view.id)) playPlaylist(plById(view.id));
+    else toast('Pridaj skladby alebo vyber playlist');
+    return;
+  }
+  if (active.el.paused) active.el.play(); else { finishFade(); active.el.pause(); }
+  render();
+}
+function next() { refreshUpNext(); if (upNext) startTrack(upNext, playing() ? S.fade : 'cut'); }
+function prev() {
+  if (active && active.track) {
+    const p = points(active.track, active.el.duration);
+    if (active.el.currentTime - p.start > 4) { finishFade(); active.el.currentTime = p.start; return; }
+  }
+  if (sessionStack.length >= 2) {
+    sessionStack.pop();
+    const t = sessionStack.pop();
+    if (current) queue.unshift(current);
+    queue.unshift(t);
+    startTrack(t, playing() ? S.fade : 'cut');
+  }
+}
+function playPlaylist(pl, t) {
+  const src = plTracks(pl).filter(playable);
+  if (!src.length) { toast('Playlist je prázdny'); return; }
+  queueSource = pl.id;
+  if (!t) t = S.shuffle ? src[Math.random() * src.length | 0] : src[0];
+  queue = S.shuffle ? shuffleArr(src.filter(x => x !== t)) : src.slice(src.indexOf(t) + 1);
+  queue.unshift(t);
+  startTrack(t, playing() ? S.fade : 'cut');
+}
+function playNow(t) { queue.unshift(t); startTrack(t, playing() ? S.fade : 'cut'); }
+function enqueue(t) { queue.push(t); refreshUpNext(); toast('Pridané do fronty: ' + t.title); }
+
+// the blend starts at the right moment
+setInterval(() => {
+  if (busy || !playing() || fadeInfo) return;
+  const t = active.track, el = active.el, p = points(t, el.duration);
+  if (!p.dur) return;
+  if (el.currentTime >= p.mixAt && upNext) startTrack(upNext, Math.max(0.05, Math.min(p.fade, p.end - el.currentTime)));
+}, 50);
+
+function refill() {
+  if (queue.some(playable) || !S.repeat || !queueSource) return;
+  const pl = plById(queueSource); if (!pl) return;
+  let src = plTracks(pl).filter(playable); if (!src.length) return;
+  if (S.shuffle) { src = shuffleArr(src); if (src.length > 1 && src[0] === current) src.push(src.shift()); }
+  queue.push(...src);
+}
+function refreshUpNext() {
+  refill();
+  upNext = queue.find(playable) || null;
+  if (upNext) requestAnalysis(upNext, true);
+  saveQueue();
+  scheduleRender();
+}
+
+// ================= analysis =================
+let decoder = null, pumping = false, priority = [];
+function analysisOf(t) { if (!t.ready) t.ready = new Promise(r => (t._done = r)); if (t.analyzed && t._done) t._done(); return t.ready; }
+const needsAnalysis = t => t && !t.analyzed && !t.error && t.file;
+function requestAnalysis(t, urgent) {
+  if (!needsAnalysis(t)) return;
+  analysisOf(t);
+  priority = priority.filter(x => x !== t);
+  urgent ? priority.unshift(t) : priority.push(t);
+  pump();
+}
+function analysisCandidates() {
+  const v = view.type === 'pl' && plById(view.id) ? plTracks(plById(view.id)) : [];
+  return [current, ...queue.slice(0, 40), ...v];
+}
+async function pump() {
+  if (pumping) return;
+  pumping = true;
+  try {
+    for (;;) {
+      priority = priority.filter(needsAnalysis);
+      const t = priority.shift() || analysisCandidates().find(needsAnalysis);
+      if (!t) break;
+      await analyzeTrack(t);
+      await sleep(20);
+    }
+  } finally { pumping = false; }
+}
+async function analyzeTrack(t) {
+  analysisOf(t);
+  try {
+    decoder = decoder || new OfflineAudioContext(1, 1, 44100);
+    Object.assign(t, measure(await decoder.decodeAudioData(await t.file.arrayBuffer())));
+  } catch { t.noAnalysis = true; }
+  t.analyzed = true;
+  t._done();
+  saveMeta(t);
+  for (const d of decks) if (d.track === t) d.applyNorm(false);
+  scheduleRender();
+}
+// Loudness envelope -> where music starts, where it stops being at full volume, where it is gone.
+function measure(buf) {
+  const sr = buf.sampleRate, n = buf.length, chs = buf.numberOfChannels;
+  const W = Math.round(sr * 0.05), nw = Math.ceil(n / W), pw = new Float64Array(nw);
+  for (let c = 0; c < chs; c++) {
+    const d = buf.getChannelData(c);
+    for (let w = 0; w < nw; w++) {
+      let s = 0; const a = w * W, b = Math.min(n, a + W);
+      for (let i = a; i < b; i++) s += d[i] * d[i];
+      pw[w] += s / ((b - a) * chs);
+    }
+  }
+  const db = p => 10 * Math.log10(p + 1e-12);
+  let sum = 0, cnt = 0;
+  for (const p of pw) if (db(p) > -60) { sum += p; cnt++; }
+  if (!cnt) return { dur: buf.duration, start: 0, fullEnd: buf.duration, end: buf.duration, gain: 1, loud: -99 };
+  const rel = db(sum / cnt) - 10;
+  sum = 0; cnt = 0;
+  for (const p of pw) if (db(p) > -60 && db(p) > rel) { sum += p; cnt++; }
+  const loud = db(sum / cnt);
+  const pre = new Float64Array(nw + 1);
+  for (let i = 0; i < nw; i++) pre[i + 1] = pre[i] + pw[i];
+  const smooth = (w, half) => { const a = Math.max(0, w - half), b = Math.min(nw, w + half + 1); return db((pre[b] - pre[a]) / (b - a)); };
+  const sec = w => w * W / sr;
+  const startThr = Math.max(-60, loud - 32);
+  let ws = 0; while (ws < nw && smooth(ws, 2) < startThr) ws++;
+  const endThr = Math.max(-60, loud - 30);
+  let we = nw - 1; while (we > 0 && smooth(we, 2) < endThr) we--;
+  const fullThr = loud - 9;
+  let wf = we; while (wf > ws && smooth(wf, 10) < fullThr) wf--;
+  let start = Math.max(0, sec(ws) - 0.05);
+  let end = Math.min(buf.duration, sec(we + 1) + 0.1);
+  let fullEnd = Math.min(end, sec(wf + 10));
+  if (end - start < 5) { start = 0; end = fullEnd = buf.duration; }
+  const gain = Math.min(1.8, Math.max(0.2, Math.pow(10, (-14 - loud) / 20)));
+  return { dur: buf.duration, start, fullEnd, end, gain, loud };
+}
+
+// ================= files: adding, access after reload =================
+// items: [{file, handle?, path}]
+function addItems(items, target) {
+  items = items.filter(x => x && x.file && (AUDIO_EXT.test(x.file.name) || (x.file.type || '').startsWith('audio/')));
+  if (!items.length) { toast('Žiadne zvukové súbory'); return; }
+  let pl = target || (view.type === 'pl' && plById(view.id)) || plById(queueSource) || playlists[0];
+  if (!pl) pl = newPlaylist('Môj playlist');
+  const added = [];
+  for (const { file, handle, path } of items) {
+    const key = (path || file.name) + '|' + file.size;
+    const t = lib.get(key) || makeTrack({ key, name: file.name, path: path || file.name, size: file.size });
+    t.file = file; t.error = false; t.blocked = false;
+    if (handle) t.handle = handle;
+    saveMeta(t);
+    pl.keys.push(key); added.push(t);
+  }
+  savePl(pl);
+  if (!queueSource) queueSource = pl.id;
+  if (queueSource === pl.id) queue.push(...(S.shuffle ? shuffleArr(added) : added));
+  toast(`Pridané do „${pl.name}“: ${added.length}`);
+  refreshUpNext(); renderSide(); pump();
+}
+async function walkHandle(dir, prefix, out) {
+  const ents = [];
+  for await (const h of dir.values()) ents.push(h);
+  ents.sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true }));
+  for (const h of ents) {
+    if (h.kind === 'file') { if (AUDIO_EXT.test(h.name)) try { out.push({ file: await h.getFile(), handle: h, path: prefix + '/' + h.name }); } catch {} }
+    else await walkHandle(h, prefix + '/' + h.name, out);
+  }
+}
+async function walkEntry(entry, out) {
+  if (entry.isFile) { try { out.push({ file: await new Promise((r, j) => entry.file(r, j)), path: entry.fullPath.replace(/^\//, '') }); } catch {} return; }
+  if (!entry.isDirectory) return;
+  const reader = entry.createReader(), all = [];
+  for (;;) { const b = await new Promise((r, j) => reader.readEntries(r, j)); if (!b.length) break; all.push(...b); }
+  all.sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true }));
+  for (const e of all) await walkEntry(e, out);
+}
+let pickMode = 'add';   // 'add' | 'relink'
+let pickTarget = null;
+function handlePicked(items) { pickMode === 'relink' ? relink(items) : addItems(items, pickTarget); }
+async function pickFiles(target) {
+  pickMode = 'add'; pickTarget = target || null;
+  if (window.showOpenFilePicker) {
+    try {
+      const hs = await showOpenFilePicker({ multiple: true, types: [{ description: 'Hudba', accept: { 'audio/*': ['.mp3', '.m4a', '.aac', '.wav', '.flac', '.ogg', '.opus', '.aif', '.aiff', '.webm'] } }] });
+      handlePicked(await Promise.all(hs.map(async h => ({ file: await h.getFile(), handle: h, path: h.name }))));
+      return;
+    } catch (e) { if (e.name === 'AbortError') return; }
+  }
+  $('fileIn').click();
+}
+async function pickFolder(mode, target) {
+  pickMode = mode || 'add'; pickTarget = target || null;
+  if (window.showDirectoryPicker) {
+    try { const d = await showDirectoryPicker({ mode: 'read' }); const out = []; await walkHandle(d, d.name, out); handlePicked(out); return; }
+    catch (e) { if (e.name === 'AbortError') return; }
+  }
+  $('dirIn').click();
+}
+async function ensureAccess(t) {
+  if (t.file) return true;
+  if (!t.handle) return false;
+  try {
+    let p = await t.handle.queryPermission({ mode: 'read' });
+    if (p === 'prompt') p = await t.handle.requestPermission({ mode: 'read' });
+    if (p !== 'granted') return false;
+    t.file = await t.handle.getFile(); t.blocked = false;
+    return true;
+  } catch { return false; }
+}
+async function restoreAccess(list) {
+  let ok = 0;
+  for (const t of list) if (!t.file && t.handle && await ensureAccess(t)) ok++;
+  toast(ok ? 'Sprístupnené skladby: ' + ok : 'Prístup sa nepodarilo obnoviť, skús Vybrať priečinok s hudbou');
+  refreshUpNext(); pump();
+}
+// match missing tracks by file name and size inside a picked folder
+function relink(items) {
+  const byNameSize = new Map(items.map(x => [x.file.name + '|' + x.file.size, x]));
+  let ok = 0;
+  for (const t of lib.values()) {
+    if (t.file) continue;
+    const m = byNameSize.get(t.name + '|' + t.size);
+    if (!m) continue;
+    t.file = m.file; t.blocked = false; t.error = false;
+    if (m.handle) { t.handle = m.handle; saveMeta(t); }
+    ok++;
+  }
+  toast(ok ? 'Nájdené skladby: ' + ok : 'V priečinku som nenašiel chýbajúce skladby');
+  refreshUpNext(); pump();
+}
+// permissions granted earlier ("allow on every visit") work without a prompt
+async function silentRestore() {
+  for (const t of lib.values()) {
+    if (t.file || !t.handle) continue;
+    try { if (await t.handle.queryPermission({ mode: 'read' }) === 'granted') t.file = await t.handle.getFile(); } catch {}
+  }
+  refreshUpNext(); pump();
+}
+
+// ================= export of the mix to one MP3 =================
+let exp = null;   // {plId, pct, cancel, step, url, txtUrl, name, error}
+class HP {        // RBJ high-pass, coefficients set per block
+  constructor() { this.z = [0, 0, 0, 0]; this.set(10, 44100); }
+  set(f, sr) {
+    const w = 2 * Math.PI * f / sr, cs = Math.cos(w), al = Math.sin(w) / (2 * 0.707), a0 = 1 + al;
+    this.b0 = (1 + cs) / 2 / a0; this.b1 = -(1 + cs) / a0; this.b2 = this.b0; this.a1 = -2 * cs / a0; this.a2 = (1 - al) / a0;
+  }
+  run(x) { const z = this.z, y = this.b0 * x + this.b1 * z[0] + this.b2 * z[1] - this.a1 * z[2] - this.a2 * z[3]; z[1] = z[0]; z[0] = x; z[3] = z[2]; z[2] = y; return y; }
+}
+async function exportMix(pl) {
+  if (exp && !exp.url && !exp.error) return;
+  if (!window.lamejs) { toast('Chýba súbor lame.min.js vedľa appky'); return; }
+  const all = plTracks(pl).filter(t => !t.error);
+  for (const t of all) if (!t.file && t.handle) await ensureAccess(t);
+  const list = all.filter(t => t.file);
+  if (!list.length) { toast('V playliste nie sú dostupné skladby'); return; }
+  if (exp && exp.url) { URL.revokeObjectURL(exp.url); URL.revokeObjectURL(exp.txtUrl); }
+  exp = { plId: pl.id, pct: 0, cancel: false, step: 'Pripravujem…', skipped: all.length - list.length };
+  renderExport();
+  const SR = 44100, CH = 1152 * 32;
+  try {
+    const dec = new OfflineAudioContext(2, 1, SR);
+    const enc = new lamejs.Mp3Encoder(2, SR, 320);
+    const parts = [], tracklist = [];
+    let written = 0, limGain = 1;
+    const rel = 1 - Math.exp(-1 / (0.2 * SR));
+    const L = new Float32Array(CH), R = new Float32Array(CH), l16 = new Int16Array(CH), r16 = new Int16Array(CH);
+    let fill = 0;
+    const flush = async () => {
+      for (let i = 0; i < fill; i++) {
+        const pk = Math.max(Math.abs(L[i]), Math.abs(R[i])) * limGain;
+        if (pk > 0.97) limGain *= 0.97 / pk; else limGain += (1 - limGain) * rel;
+        l16[i] = Math.max(-1, Math.min(1, L[i] * limGain)) * 32767;
+        r16[i] = Math.max(-1, Math.min(1, R[i] * limGain)) * 32767;
+      }
+      const mp3 = enc.encodeBuffer(l16.subarray(0, fill), r16.subarray(0, fill));
+      if (mp3.length) parts.push(new Uint8Array(mp3));
+      written += fill; fill = 0;
+      renderExport();
+      await sleep(0);
+      if (exp.cancel) throw new Error('cancel');
+    };
+    const load = async (t, i) => {
+      exp.step = `Skladba ${i + 1} z ${list.length}: ${t.title}`; renderExport();
+      const buf = await dec.decodeAudioData(await t.file.arrayBuffer());
+      if (!t.analyzed || t.noAnalysis) { Object.assign(t, measure(buf)); t.noAnalysis = false; t.analyzed = true; analysisOf(t); t._done(); saveMeta(t); }
+      const p = points(t, buf.duration);
+      const l = buf.getChannelData(0), r = buf.numberOfChannels > 1 ? buf.getChannelData(1) : l;
+      return { t, l, r, len: buf.length, pos: Math.floor(p.start * SR), p, g: S.norm && t.gain ? t.gain : 1, hl: new HP(), hr: new HP() };
+    };
+    let prev = null, prevFade = 0;
+    for (let i = 0; i < list.length; i++) {
+      const cur = await load(list[i], i);
+      tracklist.push([written + fill, cur.t]);
+      // blend region: previous track fades out, this one fades in
+      if (prev) {
+        const D = Math.max(1, Math.min(prevFade, prev.len - prev.pos, cur.len - cur.pos));
+        const swap = S.bassSwap && D >= 1.5 * SR;
+        for (let k = 0; k < D; k++) {
+          const x = k / D;
+          if (swap && k % 128 === 0) {
+            const fo = x < 0.6 ? 10 * Math.pow(50, x / 0.6) : 500, fi = x < 0.4 ? 500 : 500 * Math.pow(0.02, (x - 0.4) / 0.6);
+            prev.hl.set(fo, SR); prev.hr.set(fo, SR); cur.hl.set(fi, SR); cur.hr.set(fi, SR);
+          }
+          const go = Math.cos(x * Math.PI / 2) * prev.g, gi = Math.sin(x * Math.PI / 2) * cur.g;
+          let ol = prev.l[prev.pos], or = prev.r[prev.pos], il = cur.l[cur.pos], ir = cur.r[cur.pos];
+          if (swap) { ol = prev.hl.run(ol); or = prev.hr.run(or); il = cur.hl.run(il); ir = cur.hr.run(ir); }
+          prev.pos++; cur.pos++;
+          L[fill] = ol * go + il * gi; R[fill] = or * go + ir * gi;
+          if (++fill === CH) await flush();
+          if (k % SR === 0) exp.pct = (i - 1 + x) / list.length;
+        }
+        prev = null;
+      }
+      // this track alone until it is time to blend into the next one (or until its end)
+      const last = i === list.length - 1;
+      const stop = Math.min(cur.len, Math.floor((last ? cur.p.end : cur.p.mixAt) * SR));
+      const span = Math.max(1, stop - cur.pos);
+      const from = cur.pos;
+      while (cur.pos < stop) {
+        L[fill] = cur.l[cur.pos] * cur.g; R[fill] = cur.r[cur.pos] * cur.g;
+        cur.pos++;
+        if (++fill === CH) await flush();
+        if ((cur.pos & 65535) === 0) exp.pct = (i + (cur.pos - from) / span * 0.9) / list.length;
+      }
+      if (!last) { prev = cur; prevFade = Math.floor(Math.max(0.05, Math.min(cur.p.fade, cur.p.end - cur.p.mixAt)) * SR); }
+    }
+    await flush();
+    const tail = enc.flush(); if (tail.length) parts.push(new Uint8Array(tail));
+    const safe = pl.name.replace(/[\\/:*?"<>|]+/g, '_');
+    const txt = `${pl.name}\n\n` + tracklist.map(([s, t]) => `${fmt(s / SR)}  ${label(t)}`).join('\n') + '\n';
+    exp.url = URL.createObjectURL(new Blob(parts, { type: 'audio/mpeg' }));
+    exp.txtUrl = URL.createObjectURL(new Blob([txt], { type: 'text/plain;charset=utf-8' }));
+    exp.name = safe; exp.pct = 1; exp.len = written / SR;
+    renderExport();
+    const a = document.createElement('a'); a.href = exp.url; a.download = safe + '.mp3'; document.body.append(a); a.click(); a.remove();
+  } catch (e) {
+    if (e.message === 'cancel') { exp = null; toast('Export zrušený'); }
+    else { exp.error = 'Export zlyhal: ' + (e.message || e); console.error(e); }
+    renderExport();
+  }
+}
+function renderExport() {
+  const box = $('exportBox');
+  if (!exp || view.type !== 'pl' || view.id !== exp.plId) { box.hidden = true; return; }
+  box.hidden = false;
+  if (exp.error) { box.textContent = exp.error; return; }
+  if (exp.url) {
+    box.innerHTML = `<span>Mix je hotový, dĺžka ${fmt(exp.len)}${exp.skipped ? `, vynechané nedostupné skladby: ${exp.skipped}` : ''}.</span>
+      <a href="${exp.url}" download="${esc(exp.name)}.mp3">Stiahnuť MP3</a><a href="${exp.txtUrl}" download="${esc(exp.name)} - tracklist.txt">Stiahnuť tracklist</a>`;
+    return;
+  }
+  if (!box.querySelector('.meter')) {
+    box.innerHTML = '<span class="step"></span><div class="meter"><div></div></div><button class="btn" id="expCancel">Zrušiť</button>';
+    $('expCancel').onclick = () => { if (exp) exp.cancel = true; };
+  }
+  box.querySelector('.step').textContent = 'Exportujem mix. ' + exp.step;
+  box.querySelector('.meter > div').style.width = Math.round(exp.pct * 100) + '%';
+}
+
+// ================= UI =================
+const ICON = {
+  queue: '<svg viewBox="0 0 24 24"><path d="M4 6h16v2H4zm0 5h16v2H4zm0 5h10v2H4z"/></svg>',
+  clock: '<svg viewBox="0 0 24 24"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm0 18a8 8 0 1 1 0-16 8 8 0 0 1 0 16zm.8-13h-1.6v5.6l4.6 2.8.8-1.3-3.8-2.3z"/></svg>',
+  note: '<svg viewBox="0 0 24 24"><path d="M12 3v10.6A4 4 0 1 0 14 17V7h4V3h-6z"/></svg>',
+  live: '<svg viewBox="0 0 24 24" class="live"><path d="M3 9v6h4l5 5V4L7 9H3zm13.5 3A4.5 4.5 0 0 0 14 7.97v8.05A4.5 4.5 0 0 0 16.5 12z"/></svg>',
+};
+function setView(v) {
+  view = v; query = '';
+  localStorage.setItem('prelinac.view', JSON.stringify(view));
+  renderHead(); render(); renderExport(); pump();
+}
+let renderQueued = false;
+function scheduleRender() { if (!renderQueued) { renderQueued = true; requestAnimationFrame(() => { renderQueued = false; render(); }); } }
+
+function renderSide() {
+  const box = $('navs');
+  const nav = (v, icon, name, cnt, plId) => {
+    const sel = view.type === v.type && view.id === v.id;
+    return `<button class="nav${sel ? ' sel' : ''}" data-view='${esc(JSON.stringify(v))}'${plId ? ` data-pl="${plId}"` : ''}>${icon}<span class="name">${esc(name)}</span><span class="cnt">${cnt}</span></button>`;
+  };
+  let h = nav({ type: 'queue' }, ICON.queue, 'Fronta', queue.length + (current ? 1 : 0) || '');
+  h += nav({ type: 'history' }, ICON.clock, 'História', '');
+  h += '<div class="side-h"><span>Playlisty</span><button id="newPl" title="Nový playlist">+</button></div>';
+  for (const pl of playlists) h += nav({ type: 'pl', id: pl.id }, queueSource === pl.id && playing() ? ICON.live : ICON.note, pl.name, pl.keys.length, pl.id);
+  box.innerHTML = h;
+  box.querySelectorAll('[data-view]').forEach(b => (b.onclick = () => setView(JSON.parse(b.dataset.view))));
+  $('newPl').onclick = () => { const pl = newPlaylist(); setView({ type: 'pl', id: pl.id }); const i = document.querySelector('input.vtitle'); if (i) { i.focus(); i.select(); } };
+}
+
+function renderHead() {
+  const h = $('vhead'); h.replaceChildren();
+  const btn = (text, fn, cls) => { const b = document.createElement('button'); b.className = 'btn' + (cls ? ' ' + cls : ''); b.textContent = text; b.onclick = fn; h.append(b); return b; };
+  const pl = view.type === 'pl' ? plById(view.id) : null;
+  if (view.type === 'pl' && !pl) { view = { type: 'queue' }; }
+  if (pl) {
+    const inp = document.createElement('input'); inp.className = 'vtitle'; inp.value = pl.name; inp.title = 'Klikni a premenuj';
+    inp.onchange = () => { pl.name = inp.value.trim() || pl.name; inp.value = pl.name; savePl(pl); renderSide(); };
+    inp.onkeydown = e => { if (e.key === 'Enter') inp.blur(); };
+    h.append(inp);
+    btn('Prehrať', () => playPlaylist(pl), 'primary');
+    btn('Pridať skladby', () => pickFiles(pl));
+    btn('Pridať priečinok', () => pickFolder('add', pl));
+    btn('Exportovať mix do MP3', () => exportMix(pl)).title = 'Celý playlist v tomto poradí s prelínaním ako jeden súbor';
+    btn('Zmazať', () => deletePlaylist(pl));
+  } else {
+    const t = document.createElement('h2'); t.className = 'vtitle'; t.textContent = view.type === 'history' ? 'História' : 'Fronta'; h.append(t);
+    if (view.type === 'history') btn('Vymazať históriu', () => { if (confirm('Vymazať celú históriu prehrávania?')) { hist = []; saveHist(); render(); } });
+    else {
+      btn('Pridať skladby', () => pickFiles());
+      btn('Pridať priečinok', () => pickFolder('add'));
+      btn('Vyčistiť frontu', () => { queue = []; queueSource = null; refreshUpNext(); renderSide(); });
+    }
+  }
+  const s = document.createElement('input'); s.type = 'search'; s.className = 'search'; s.placeholder = 'Hľadať'; s.value = query;
+  s.oninput = () => { query = s.value.trim().toLowerCase(); render(); };
+  h.append(s);
+  const sub = document.createElement('div'); sub.className = 'vsub'; sub.id = 'vsub'; h.append(sub);
+}
+
+const matches = t => !query || (t.artist + ' ' + t.title + ' ' + t.name).toLowerCase().includes(query);
+let drag = null;   // {arr, from, done}
+function clearDropMarks() { document.querySelectorAll('.drop-above,.drop-below').forEach(e => e.classList.remove('drop-above', 'drop-below')); }
+
+function row(t, o) {
+  const r = document.createElement('div');
+  r.className = 'row' + (o.cls ? ' ' + o.cls : '') + (playable(t) || (t === current) ? '' : ' dim');
+  let info = o.info;
+  if (info == null) {
+    if (t.error) info = 'nedá sa prehrať';
+    else if (!t.file && !t.analyzed) info = 'treba sprístupniť';
+    else if (!t.analyzed) info = 'analyzujem…';
+    else if (!t.noAnalysis) { const p = points(t); info = (p.start > 0.3 ? 'ticho ' + p.start.toFixed(1) + ' s, ' : '') + 'prelína od ' + fmt(p.mixAt); }
+    else info = '';
+    if (!t.file && t.analyzed && !t.error) info = 'treba sprístupniť';
+  }
+  r.innerHTML = `<span class="n"></span><span class="t"></span><span class="info"></span><span class="d">${t.dur ? fmt(t.dur) : ''}</span><span class="acts"></span>`;
+  r.querySelector('.n').textContent = o.num;
+  r.querySelector('.t').textContent = t.title;
+  if (t.artist) { const sm = document.createElement('small'); sm.textContent = t.artist; r.querySelector('.t').append(sm); }
+  r.querySelector('.info').textContent = info; r.querySelector('.info').title = info;
+  if (o.onDbl) r.ondblclick = o.onDbl;
+  for (const a of o.acts || []) {
+    const b = document.createElement('button'); b.textContent = a[0]; b.title = a[1]; if (a[3]) b.className = a[3];
+    b.onclick = e => { e.stopPropagation(); a[2](); };
+    r.querySelector('.acts').append(b);
+  }
+  if (o.drag && !query) {
+    r.draggable = true;
+    r.ondragstart = e => { drag = o.drag; e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', ''); };
+    r.ondragend = () => { drag = null; clearDropMarks(); };
+    r.ondragover = e => { if (!drag || drag.arr !== o.drag.arr) return; e.preventDefault(); clearDropMarks(); r.classList.add(e.offsetY > r.offsetHeight / 2 ? 'drop-below' : 'drop-above'); };
+    r.ondrop = e => {
+      if (!drag || drag.arr !== o.drag.arr) return;
+      e.preventDefault(); e.stopPropagation();
+      const arr = drag.arr, from = drag.from, below = r.classList.contains('drop-below');
+      let to = o.drag.from + (below ? 1 : 0);
+      if (from === to || from + 1 === to) { drag = null; clearDropMarks(); return; }
+      const [m] = arr.splice(from, 1);
+      if (from < to) to--;
+      arr.splice(to, 0, m);
+      const done = o.drag.done; drag = null; done();
+    };
+  }
+  return r;
+}
+
+function render() {
+  renderSide();
+  const list = $('list'), frag = document.createDocumentFragment();
+  const empty = (html, fn) => { const d = document.createElement('div'); d.className = 'empty' + (fn ? ' click' : ''); d.innerHTML = html; if (fn) d.onclick = fn; frag.append(d); };
+  let missing = [], sub = '';
+  if (view.type === 'pl' && plById(view.id)) {
+    const pl = plById(view.id), ts = plTracks(pl);
+    const total = ts.reduce((s, t) => s + (t.dur || 0), 0);
+    sub = `${skladieb(ts.length)}${total ? ', ' + fmt(total) : ''}` + (queueSource === pl.id ? ', hrá sa z neho' : '');
+    missing = ts.filter(t => !t.file && !t.error);
+    if (!ts.length) empty('<b>Playlist je prázdny</b>Pretiahni sem skladby alebo celý priečinok, prípadne použi tlačidlá hore.');
+    ts.forEach((t, i) => {
+      if (!matches(t)) return;
+      frag.append(row(t, {
+        num: t === current ? '▶' : i + 1, cls: t === current ? 'cur' : '',
+        onDbl: () => playPlaylist(pl, t),
+        acts: [['+', 'Pridať na koniec fronty', () => enqueue(t)], ['×', 'Odstrániť z playlistu', () => { pl.keys.splice(i, 1); savePl(pl); render(); }, 'rm']],
+        drag: { arr: pl.keys, from: i, done: () => { savePl(pl); render(); } },
+      }));
+    });
+  } else if (view.type === 'history') {
+    sub = hist.length ? `Prehrané skladby: ${hist.length}` : '';
+    if (!hist.length) empty('<b>Zatiaľ sa nič neprehralo</b>Každá skladba, ktorá začne hrať, sa sem zapíše aj s časom.');
+    let day = '';
+    for (const h of hist.slice(0, 600)) {
+      const t = lib.get(h.key) || { key: h.key, title: h.title, artist: h.artist, name: h.title, error: true };
+      if (!matches(t)) continue;
+      const d = new Date(h.at), dl = dayLabel(d);
+      if (dl !== day) { day = dl; const e = document.createElement('div'); e.className = 'day'; e.textContent = dl; frag.append(e); }
+      frag.append(row(t, {
+        num: d.toLocaleTimeString('sk-SK', { hour: '2-digit', minute: '2-digit' }), info: '',
+        onDbl: lib.has(h.key) ? () => playNow(t) : null,
+        acts: lib.has(h.key) ? [['+', 'Pridať na koniec fronty', () => enqueue(t)]] : [],
+      }));
+    }
+  } else {
+    const src = plById(queueSource);
+    const rest = queue.reduce((s, t) => s + (t.dur || 0), 0);
+    sub = (src ? `Hrá z playlistu „${src.name}“` : 'Skladby, ktoré prídu na rad') + (queue.length ? `, ďalej ${skladieb(queue.length)}${rest ? ', ' + fmt(rest) : ''}` : '');
+    missing = queue.filter(t => !t.file && !t.error);
+    if (current && matches(current)) frag.append(row(current, { num: '▶', cls: 'cur' }));
+    queue.forEach((t, i) => {
+      if (!matches(t)) return;
+      frag.append(row(t, {
+        num: i + 1,
+        onDbl: () => startTrack(t, playing() ? S.fade : 'cut'),
+        acts: [['×', 'Vyhodiť z fronty', () => { queue.splice(i, 1); refreshUpNext(); }, 'rm']],
+        drag: { arr: queue, from: i, done: () => refreshUpNext() },
+      }));
+    });
+    if (!current && !queue.length) {
+      if (!playlists.length) empty('<b>Pretiahni sem skladby alebo celý priečinok</b>alebo klikni a vyber súbory. Každú skladbu si prehrávač zanalyzuje: kde začína hudba, kedy sa začne stišovať a kde naozaj končí.', () => pickFiles());
+      else empty('<b>Fronta je prázdna</b>Vyber playlist vľavo a stlač Prehrať, alebo sem pretiahni skladby.');
+    }
+  }
+  list.replaceChildren(frag);
+  if ($('vsub')) $('vsub').textContent = sub;
+
+  const nb = $('notice');
+  if (missing.length) {
+    nb.hidden = false;
+    nb.innerHTML = `<span>Po znovuotvorení appky treba sprístupniť: ${skladieb(missing.length)}.</span>`;
+    if (missing.some(t => t.handle)) { const b = document.createElement('button'); b.className = 'btn'; b.textContent = 'Povoliť prístup'; b.onclick = () => restoreAccess(missing); nb.append(b); }
+    const b2 = document.createElement('button'); b2.className = 'btn'; b2.textContent = 'Vybrať priečinok s hudbou'; b2.onclick = () => pickFolder('relink'); nb.append(b2);
+  } else nb.hidden = true;
+
+  $('nowTitle').textContent = current ? current.title : 'Zatiaľ nič nehrá';
+  $('nowArtist').textContent = current && current.artist ? current.artist : ' ';
+  $('shuffle').classList.toggle('on', S.shuffle);
+  $('repeat').classList.toggle('on', S.repeat);
+  $('playIcon').innerHTML = playing() ? '<path d="M6 5h4v14H6zm8 0h4v14h-4z"/>' : '<path d="M8 5v14l11-7z"/>';
+}
+function dayLabel(d) {
+  const a = new Date(); a.setHours(0, 0, 0, 0);
+  const diff = Math.round((a - new Date(d.getFullYear(), d.getMonth(), d.getDate())) / 864e5);
+  if (diff === 0) return 'Dnes';
+  if (diff === 1) return 'Včera';
+  return d.toLocaleDateString('sk-SK', { weekday: 'long', day: 'numeric', month: 'long' });
+}
+
+// per frame: progress, "next" line, visualizer
+const viz = $('viz'), vctx = viz.getContext('2d');
+let fbuf = null;
+function frame() {
+  requestAnimationFrame(frame);
+  const t = active && active.track, el = t ? active.el : null;
+  if (t) {
+    const p = points(t, el.duration), d = p.dur || 1;
+    $('tCur').textContent = fmt(el.currentTime);
+    $('tLeft').textContent = '-' + fmt(Math.max(0, p.end - el.currentTime));
+    $('bFill').style.width = (el.currentTime / d * 100) + '%';
+    $('bSkipA').style.cssText = `left:0;width:${p.start / d * 100}%`;
+    $('bMix').style.cssText = `left:${p.mixAt / d * 100}%;width:${Math.max(0, Math.min(p.fade, p.end - p.mixAt)) / d * 100}%`;
+    $('bSkipB').style.cssText = `left:${Math.min(p.mixAt + p.fade, p.end) / d * 100}%;right:0`;
+  } else {
+    $('tCur').textContent = '0:00'; $('tLeft').textContent = '0:00';
+    for (const id of ['bFill', 'bSkipA', 'bMix', 'bSkipB']) $(id).style.cssText = 'width:0';
+  }
+  const nx = $('nowNext');
+  if (fadeInfo && ctx) {
+    const k = Math.min(1, (ctx.currentTime - fadeInfo.start) / fadeInfo.dur);
+    nx.className = 'next fading';
+    nx.textContent = `Prelínam z „${fadeInfo.from.track ? fadeInfo.from.track.title : ''}“, hotovo ${Math.round(k * 100)} %`;
+  } else if (upNext) {
+    nx.className = 'next'; nx.innerHTML = 'Ďalej: <b></b>'; nx.querySelector('b').textContent = label(upNext);
+  } else { nx.className = 'next'; nx.innerHTML = '&nbsp;'; }
+
+  const w = viz.clientWidth, h = viz.clientHeight;
+  if (viz.width !== w * devicePixelRatio) { viz.width = w * devicePixelRatio; viz.height = h * devicePixelRatio; }
+  vctx.setTransform(devicePixelRatio, 0, 0, devicePixelRatio, 0, 0);
+  vctx.clearRect(0, 0, w, h);
+  if (analyser && playing()) {
+    fbuf = fbuf || new Uint8Array(analyser.frequencyBinCount);
+    analyser.getByteFrequencyData(fbuf);
+    const bars = 72, bw = w / bars;
+    vctx.fillStyle = '#ffb347';
+    for (let i = 0; i < bars; i++) {
+      const a = Math.floor(Math.pow(fbuf.length * 0.7, i / bars)), b = Math.max(a + 1, Math.floor(Math.pow(fbuf.length * 0.7, (i + 1) / bars)));
+      let m = 0; for (let j = a; j < b; j++) m = Math.max(m, fbuf[j]);
+      const bh = (m / 255) ** 1.4 * h;
+      vctx.fillRect(i * bw + 1, h - bh, bw - 2, bh);
+    }
+  }
+}
+
+function updateMediaSession() {
+  if (!('mediaSession' in navigator) || !current) return;
+  navigator.mediaSession.metadata = new MediaMetadata({ title: current.title, artist: current.artist });
+}
+if ('mediaSession' in navigator) {
+  navigator.mediaSession.setActionHandler('play', togglePlay);
+  navigator.mediaSession.setActionHandler('pause', togglePlay);
+  navigator.mediaSession.setActionHandler('nexttrack', next);
+  navigator.mediaSession.setActionHandler('previoustrack', prev);
+}
+
+// ================= wiring =================
+$('fileIn').onchange = e => { handlePicked([...e.target.files].map(f => ({ file: f, path: f.name }))); e.target.value = ''; };
+$('dirIn').onchange = e => {
+  const fs = [...e.target.files].sort((a, b) => (a.webkitRelativePath || a.name).localeCompare(b.webkitRelativePath || b.name, undefined, { numeric: true }));
+  handlePicked(fs.map(f => ({ file: f, path: f.webkitRelativePath || f.name }))); e.target.value = '';
+};
+$('play').onclick = togglePlay;
+$('next').onclick = next;
+$('prev').onclick = prev;
+$('shuffle').onclick = () => {
+  S.shuffle = !S.shuffle; saveS();
+  if (S.shuffle) queue = shuffleArr(queue);
+  else if (plById(queueSource)) {
+    const src = plTracks(plById(queueSource)), ci = current ? src.indexOf(current) : -1;
+    const rank = t => { const i = src.indexOf(t); return i < 0 ? 1e9 : (i > ci ? i : i + src.length); };
+    queue.sort((a, b) => rank(a) - rank(b));
+  }
+  refreshUpNext();
+};
+$('repeat').onclick = () => { S.repeat = !S.repeat; saveS(); refreshUpNext(); };
+$('bar').onclick = e => {
+  if (!active || !active.track) return;
+  const r = $('bar').getBoundingClientRect();
+  finishFade();
+  active.el.currentTime = (e.clientX - r.left) / r.width * (active.el.duration || 0);
+};
+const vol = $('vol'); vol.value = S.vol;
+vol.oninput = () => { S.vol = +vol.value; saveS(); if (master) master.gain.setTargetAtTime(S.vol * S.vol, ctx.currentTime, 0.03); };
+const fade = $('fade'); fade.value = S.fade; $('fadeOut').textContent = S.fade + ' s';
+fade.oninput = () => { S.fade = +fade.value; $('fadeOut').textContent = S.fade + ' s'; saveS(); scheduleRender(); };
+for (const id of ['smart', 'bassSwap', 'norm']) {
+  const c = $(id); c.checked = S[id];
+  c.onchange = () => { S[id] = c.checked; saveS(); if (id === 'norm') for (const d of decks) d.applyNorm(false); scheduleRender(); };
+}
+document.addEventListener('keydown', e => {
+  if (e.target.tagName === 'INPUT' && e.target.type !== 'range' && e.target.type !== 'checkbox') return;
+  if (e.code === 'Space') { e.preventDefault(); togglePlay(); }
+  else if (e.code === 'ArrowRight' && e.target.type !== 'range') next();
+  else if (e.code === 'ArrowLeft' && e.target.type !== 'range') prev();
+});
+
+// dropping files: on a playlist in the sidebar -> into that playlist, anywhere else -> into the open view
+let dragDepth = 0;
+const hasFiles = e => e.dataTransfer && [...e.dataTransfer.types].includes('Files');
+window.addEventListener('dragenter', e => { if (hasFiles(e)) { dragDepth++; $('drop').classList.add('show'); } });
+window.addEventListener('dragleave', e => { if (hasFiles(e) && --dragDepth <= 0) { dragDepth = 0; $('drop').classList.remove('show'); } });
+window.addEventListener('dragover', e => {
+  if (!hasFiles(e)) return;
+  e.preventDefault();
+  document.querySelectorAll('.droptarget').forEach(x => x.classList.remove('droptarget'));
+  const n = e.target.closest && e.target.closest('[data-pl]'); if (n) n.classList.add('droptarget');
+});
+window.addEventListener('drop', async e => {
+  if (!hasFiles(e)) return;
+  e.preventDefault(); dragDepth = 0; $('drop').classList.remove('show');
+  const tn = e.target.closest && e.target.closest('[data-pl]');
+  const target = tn ? plById(tn.dataset.pl) : null;
+  document.querySelectorAll('.droptarget').forEach(x => x.classList.remove('droptarget'));
+  const items = [...e.dataTransfer.items].filter(i => i.kind === 'file');
+  const hp = items.map(i => (i.getAsFileSystemHandle ? i.getAsFileSystemHandle() : null));
+  const entries = items.map(i => (i.webkitGetAsEntry ? i.webkitGetAsEntry() : null));
+  const out = [];
+  try {
+    if (!hp.length || !hp[0]) throw 0;
+    for (const h of await Promise.all(hp)) {
+      if (!h) continue;
+      if (h.kind === 'file') { if (AUDIO_EXT.test(h.name)) out.push({ file: await h.getFile(), handle: h, path: h.name }); }
+      else await walkHandle(h, h.name, out);
+    }
+  } catch {
+    out.length = 0;
+    if (entries.some(Boolean)) for (const en of entries) { if (en) await walkEntry(en, out); }
+    else for (const f of e.dataTransfer.files) out.push({ file: f, path: f.name });
+  }
+  addItems(out, target);
+});
+
+// ================= start =================
+async function init() {
+  try {
+    for (const m of await dbAll('files')) makeTrack(m);
+    playlists = (await dbAll('playlists')).sort((a, b) => a.created - b.created);
+    hist = (await dbGet('kv', 'history')) || [];
+    const q = await dbGet('kv', 'queue');
+    if (q) { queueSource = plById(q.source) ? q.source : null; queue = (q.keys || []).map(k => lib.get(k)).filter(Boolean); }
+  } catch (e) { console.warn('Úložisko nie je dostupné', e); }
+  renderHead(); refreshUpNext(); render();
+  silentRestore();
+}
+renderHead(); render();
+requestAnimationFrame(frame);
+init();
+</script>
+</body>
+</html>
