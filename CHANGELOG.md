@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.1.0 – 2026-12-14
+
+### Zmenené
+- Export mixu do MP3 je zhruba 8-krát rýchlejší. Kódovanie beží naraz na viacerých jadrách procesora a ďalšia skladba sa načítava, kým sa mixuje predošlá. Hodinový mix trvá asi minútu.
+- Export sa nespomalí, keď je okno appky v pozadí alebo minimalizované.
+
 ## 1.0.1 – 2026-12-14
 
 ### Opravené

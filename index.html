@@ -192,7 +192,7 @@
   <section class="list" id="list"></section>
   <footer class="credits">
     <span>Made by DejvoLD © 2026</span>
-    <span>Prelínač v1.0.1</span>
+    <span>Prelínač v1.1.0</span>
     <nav>
       <a href="https://www.instagram.com/david.babjarcik/" target="_blank" rel="noreferrer" title="Instagram" aria-label="Instagram"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.25" cy="6.75" r=".9" fill="currentColor" stroke="none"/></svg></a>
       <a href="https://discord.com/users/521259942204932096" target="_blank" rel="noreferrer" title="Discord" aria-label="Discord"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M20.317 4.3698a19.7913 19.7913 0 00-4.8851-1.5152.0741.0741 0 00-.0785.0371c-.211.3753-.4447.8648-.6083 1.2495-1.8447-.2762-3.68-.2762-5.4868 0-.1636-.3933-.4058-.8742-.6177-1.2495a.077.077 0 00-.0785-.037 19.7363 19.7363 0 00-4.8852 1.515.0699.0699 0 00-.0321.0277C.5334 9.0458-.319 13.5799.0992 18.0578a.0824.0824 0 00.0312.0561c2.0528 1.5076 4.0413 2.4228 5.9929 3.0294a.0777.0777 0 00.0842-.0276c.4616-.6304.8731-1.2952 1.226-1.9942a.076.076 0 00-.0416-.1057c-.6528-.2476-1.2743-.5495-1.8722-.8923a.077.077 0 01-.0076-.1277c.1258-.0943.2517-.1923.3718-.2914a.0743.0743 0 01.0776-.0105c3.9278 1.7933 8.18 1.7933 12.0614 0a.0739.0739 0 01.0785.0095c.1202.099.246.1981.3728.2924a.077.077 0 01-.0066.1276 12.2986 12.2986 0 01-1.873.8914.0766.0766 0 00-.0407.1067c.3604.698.7719 1.3628 1.225 1.9932a.076.076 0 00.0842.0286c1.961-.6067 3.9495-1.5219 6.0023-3.0294a.077.077 0 00.0313-.0552c.5004-5.177-.8382-9.6739-3.5485-13.6604a.061.061 0 00-.0312-.0286zM8.02 15.3312c-1.1825 0-2.1569-1.0857-2.1569-2.419 0-1.3332.9555-2.4189 2.157-2.4189 1.2108 0 2.1757 1.0952 2.1568 2.419 0 1.3332-.9555 2.4189-2.1569 2.4189zm7.9748 0c-1.1825 0-2.1569-1.0857-2.1569-2.419 0-1.3332.9554-2.4189 2.1569-2.4189 1.2108 0 2.1757 1.0952 2.1568 2.419 0 1.3332-.946 2.4189-2.1568 2.4189Z"/></svg></a>
@@ -714,6 +714,66 @@ class HP {        // RBJ high-pass, coefficients set per block
   }
   run(x) { const z = this.z, y = this.b0 * x + this.b1 * z[0] + this.b2 * z[1] - this.a1 * z[2] - this.a2 * z[3]; z[1] = z[0]; z[0] = x; z[3] = z[2]; z[2] = y; return y; }
 }
+// MP3 encoding runs in parallel. The mix is cut into pieces of PIECE frames on MP3 frame
+// boundaries. Each piece goes to its own worker together with WARM frames of audio before it and
+// TAIL frames after it, and only the frames that belong to the piece are kept. lamejs has the bit
+// reservoir switched off, so every frame stands alone and the pieces join without a gap.
+const FR = 1152, PIECE = 768, WARM = 8, TAIL = 8;   // 768 frames = about 20 s
+function encodePiece(job) {
+  const enc = new lamejs.Mp3Encoder(2, 44100, 320), out = [];
+  for (let i = 0; i < job.l.length; i += 1152 * 64) {
+    const b = enc.encodeBuffer(job.l.subarray(i, i + 1152 * 64), job.r.subarray(i, i + 1152 * 64));
+    if (b.length) out.push(b);
+  }
+  out.push(enc.flush());
+  let n = 0; for (const b of out) n += b.length;
+  const all = new Uint8Array(n); n = 0;
+  for (const b of out) { all.set(new Uint8Array(b.buffer, b.byteOffset, b.length), n); n += b.length; }
+  // walk the frame headers and keep frames skip .. skip+keep-1 (keep < 0 means to the end)
+  const RATES = [0, 32, 40, 48, 56, 64, 80, 96, 112, 128, 160, 192, 224, 256, 320];
+  let p = 0, f = 0, from = -1, to = all.length;
+  while (p + 4 <= all.length) {
+    if (all[p] !== 0xff || (all[p + 1] & 0xe0) !== 0xe0) { p++; continue; }
+    const len = Math.floor(144 * (RATES[all[p + 2] >> 4] || 0) * 1000 / 44100) + ((all[p + 2] >> 1) & 1);
+    if (len < 2) { p++; continue; }
+    if (f === job.skip) from = p;
+    if (job.keep >= 0 && f === job.skip + job.keep) { to = p; break; }
+    f++; p += len;
+  }
+  return from < 0 ? new Uint8Array(0) : all.slice(from, to);
+}
+function encoderPool() {
+  const n = Math.max(1, Math.min(12, (navigator.hardwareConcurrency || 4) - 2));
+  let workers = [];
+  try {   // a blob worker also works when the app is opened straight from disk (file://)
+    const src = lamejs.toString() + '\nlamejs();\n' + encodePiece.toString() +
+      '\nonmessage = e => { const b = encodePiece(e.data); postMessage({ id: e.data.id, bytes: b }, [b.buffer]); };';
+    const url = URL.createObjectURL(new Blob([src], { type: 'text/javascript' }));
+    for (let i = 0; i < n; i++) workers.push(new Worker(url));
+    URL.revokeObjectURL(url);
+  } catch { workers.forEach(w => w.terminate()); workers = []; }
+  const idle = [...workers], waiting = [], pending = new Map();
+  const free = w => { idle.push(w); if (waiting.length) waiting.shift()(); };
+  for (const w of workers) {
+    w.onmessage = e => { const j = pending.get(e.data.id); pending.delete(e.data.id); j.res(e.data.bytes); free(w); };
+    w.onerror = e => { e.preventDefault(); const j = pending.get(w.job); if (j) { pending.delete(w.job); j.rej(new Error(e.message || 'kódovanie zlyhalo')); } free(w); };
+  }
+  return {
+    size: workers.length,
+    async take() {
+      if (!workers.length) return null;
+      while (!idle.length) await new Promise(r => waiting.push(r));
+      return idle.pop();
+    },
+    run(w, job) {
+      if (!w) return Promise.resolve(encodePiece(job));   // no workers: encode here
+      return new Promise((res, rej) => { pending.set(job.id, { res, rej }); w.job = job.id; w.postMessage(job, [job.l.buffer, job.r.buffer]); });
+    },
+    close() { workers.forEach(w => w.terminate()); }
+  };
+}
+// yield to the page without a timer: timers get throttled while the window is in the background
+const tick = () => new Promise(r => { const c = new MessageChannel(); c.port1.onmessage = () => r(); c.port2.postMessage(0); });
 async function exportMix(pl) {
   if (exp && !exp.url && !exp.error) return;
   if (!window.lamejs) { toast('Chýba súbor lame.min.js vedľa appky'); return; }
@@ -725,30 +785,45 @@ async function exportMix(pl) {
   exp = { plId: pl.id, pct: 0, cancel: false, step: 'Pripravujem…', skipped: all.length - list.length };
   renderExport();
   const SR = 44100, CH = 1152 * 32;
+  let pool = null;
   try {
     const dec = new OfflineAudioContext(2, 1, SR);
-    const enc = new lamejs.Mp3Encoder(2, SR, 320);
-    const parts = [], tracklist = [];
-    let written = 0, limGain = 1;
+    pool = encoderPool();
+    const tracklist = [], jobs = [];
+    let written = 0, limGain = 1, lastUi = 0;
     const rel = 1 - Math.exp(-1 / (0.2 * SR));
-    const L = new Float32Array(CH), R = new Float32Array(CH), l16 = new Int16Array(CH), r16 = new Int16Array(CH);
+    const L = new Float32Array(CH), R = new Float32Array(CH);
     let fill = 0;
+    // limited 16-bit audio waits here until a whole piece is ready for an encoder
+    const CAP = (WARM + PIECE + TAIL) * FR;
+    const cl = new Int16Array(CAP), cr = new Int16Array(CAP);
+    let cpos = 0, pre = 0;
+    const dispatch = async last => {
+      const n = cpos, job = { id: jobs.length, l: cl.slice(0, n), r: cr.slice(0, n), skip: pre, keep: last ? -1 : PIECE };
+      const w = await pool.take();
+      if (exp.cancel) throw new Error('cancel');
+      jobs.push(pool.run(w, job));
+      if (!last) {   // the next piece starts with WARM frames of this one, so its encoder is warmed up
+        const from = (pre + PIECE - WARM) * FR;
+        cl.copyWithin(0, from, n); cr.copyWithin(0, from, n);
+        cpos = n - from; pre = WARM;
+      }
+    };
     const flush = async () => {
       for (let i = 0; i < fill; i++) {
         const pk = Math.max(Math.abs(L[i]), Math.abs(R[i])) * limGain;
         if (pk > 0.97) limGain *= 0.97 / pk; else limGain += (1 - limGain) * rel;
-        l16[i] = Math.max(-1, Math.min(1, L[i] * limGain)) * 32767;
-        r16[i] = Math.max(-1, Math.min(1, R[i] * limGain)) * 32767;
+        cl[cpos] = Math.max(-1, Math.min(1, L[i] * limGain)) * 32767;
+        cr[cpos] = Math.max(-1, Math.min(1, R[i] * limGain)) * 32767;
+        if (++cpos === CAP) await dispatch(false);
       }
-      const mp3 = enc.encodeBuffer(l16.subarray(0, fill), r16.subarray(0, fill));
-      if (mp3.length) parts.push(new Uint8Array(mp3));
       written += fill; fill = 0;
-      renderExport();
-      await sleep(0);
+      const now = performance.now();
+      if (now - lastUi > 200) { lastUi = now; renderExport(); }
+      await tick();
       if (exp.cancel) throw new Error('cancel');
     };
-    const load = async (t, i) => {
-      exp.step = `Skladba ${i + 1} z ${list.length}: ${t.title}`; renderExport();
+    const load = async t => {
       let data = null;
       try { data = await t.file.arrayBuffer(); }
       catch {   // the File went stale (moved, renamed, synced); try its saved handle once more
@@ -762,9 +837,13 @@ async function exportMix(pl) {
       const l = buf.getChannelData(0), r = buf.numberOfChannels > 1 ? buf.getChannelData(1) : l;
       return { t, l, r, len: buf.length, pos: Math.floor(p.start * SR), p, g: S.norm && t.gain ? t.gain : 1, hl: new HP(), hr: new HP() };
     };
+    const cores = pool.size ? `, kóduje ${pool.size} ${pool.size < 5 ? 'jadrá' : 'jadier'}` : '';
     let prev = null, prevFade = 0;
+    let nextP = load(list[0]);   // the next track decodes while this one is mixed
     for (let i = 0; i < list.length; i++) {
-      const cur = await load(list[i], i);
+      exp.step = `Skladba ${i + 1} z ${list.length}: ${list[i].title}${cores}`; renderExport();
+      const cur = await nextP;
+      nextP = i + 1 < list.length ? load(list[i + 1]) : null;
       if (!cur) { exp.skipped++; continue; }
       tracklist.push([written + fill, cur.t]);
       // blend region: previous track fades out, this one fades in
@@ -811,7 +890,9 @@ async function exportMix(pl) {
     }
     if (!tracklist.length) throw new Error('žiadnu skladbu z playlistu sa nepodarilo načítať. Skús „Vybrať priečinok s hudbou“.');
     await flush();
-    const tail = enc.flush(); if (tail.length) parts.push(new Uint8Array(tail));
+    await dispatch(true);
+    exp.step = 'Dokončujem kódovanie…'; renderExport();
+    const parts = await Promise.all(jobs);
     const safe = pl.name.replace(/[\\/:*?"<>|]+/g, '_');
     const txt = `${pl.name}\n\n` + tracklist.map(([s, t]) => `${fmt(s / SR)}  ${label(t)}`).join('\n') + '\n';
     exp.url = URL.createObjectURL(new Blob(parts, { type: 'audio/mpeg' }));
@@ -823,6 +904,8 @@ async function exportMix(pl) {
     if (e.message === 'cancel') { exp = null; toast('Export zrušený'); }
     else { exp.error = 'Export zlyhal: ' + (e.message || e); console.error(e); }
     renderExport();
+  } finally {
+    if (pool) pool.close();
   }
 }
 function renderExport() {
