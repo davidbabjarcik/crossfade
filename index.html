@@ -192,7 +192,7 @@
   <section class="list" id="list"></section>
   <footer class="credits">
     <span>Made by DejvoLD © 2026</span>
-    <span>Prelínač v1.0.0</span>
+    <span>Prelínač v1.0.1</span>
     <nav>
       <a href="https://www.instagram.com/david.babjarcik/" target="_blank" rel="noreferrer" title="Instagram" aria-label="Instagram"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.25" cy="6.75" r=".9" fill="currentColor" stroke="none"/></svg></a>
       <a href="https://discord.com/users/521259942204932096" target="_blank" rel="noreferrer" title="Discord" aria-label="Discord"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M20.317 4.3698a19.7913 19.7913 0 00-4.8851-1.5152.0741.0741 0 00-.0785.0371c-.211.3753-.4447.8648-.6083 1.2495-1.8447-.2762-3.68-.2762-5.4868 0-.1636-.3933-.4058-.8742-.6177-1.2495a.077.077 0 00-.0785-.037 19.7363 19.7363 0 00-4.8852 1.515.0699.0699 0 00-.0321.0277C.5334 9.0458-.319 13.5799.0992 18.0578a.0824.0824 0 00.0312.0561c2.0528 1.5076 4.0413 2.4228 5.9929 3.0294a.0777.0777 0 00.0842-.0276c.4616-.6304.8731-1.2952 1.226-1.9942a.076.076 0 00-.0416-.1057c-.6528-.2476-1.2743-.5495-1.8722-.8923a.077.077 0 01-.0076-.1277c.1258-.0943.2517-.1923.3718-.2914a.0743.0743 0 01.0776-.0105c3.9278 1.7933 8.18 1.7933 12.0614 0a.0739.0739 0 01.0785.0095c.1202.099.246.1981.3728.2924a.077.077 0 01-.0066.1276 12.2986 12.2986 0 01-1.873.8914.0766.0766 0 00-.0407.1067c.3604.698.7719 1.3628 1.225 1.9932a.076.076 0 00.0842.0286c1.961-.6067 3.9495-1.5219 6.0023-3.0294a.077.077 0 00.0313-.0552c.5004-5.177-.8382-9.6739-3.5485-13.6604a.061.061 0 00-.0312-.0286zM8.02 15.3312c-1.1825 0-2.1569-1.0857-2.1569-2.419 0-1.3332.9555-2.4189 2.157-2.4189 1.2108 0 2.1757 1.0952 2.1568 2.419 0 1.3332-.9555 2.4189-2.1569 2.4189zm7.9748 0c-1.1825 0-2.1569-1.0857-2.1569-2.419 0-1.3332.9554-2.4189 2.1569-2.4189 1.2108 0 2.1757 1.0952 2.1568 2.419 0 1.3332-.946 2.4189-2.1568 2.4189Z"/></svg></a>
@@ -749,7 +749,14 @@ async function exportMix(pl) {
     };
     const load = async (t, i) => {
       exp.step = `Skladba ${i + 1} z ${list.length}: ${t.title}`; renderExport();
-      const buf = await dec.decodeAudioData(await t.file.arrayBuffer());
+      let data = null;
+      try { data = await t.file.arrayBuffer(); }
+      catch {   // the File went stale (moved, renamed, synced); try its saved handle once more
+        try { if (t.handle) { t.file = await t.handle.getFile(); data = await t.file.arrayBuffer(); } } catch {}
+      }
+      if (!data) { t.file = null; t.blocked = true; return null; }
+      let buf;
+      try { buf = await dec.decodeAudioData(data); } catch { t.error = true; return null; }
       if (!t.analyzed || t.noAnalysis) { Object.assign(t, measure(buf)); t.noAnalysis = false; t.analyzed = true; analysisOf(t); t._done(); saveMeta(t); }
       const p = points(t, buf.duration);
       const l = buf.getChannelData(0), r = buf.numberOfChannels > 1 ? buf.getChannelData(1) : l;
@@ -758,6 +765,7 @@ async function exportMix(pl) {
     let prev = null, prevFade = 0;
     for (let i = 0; i < list.length; i++) {
       const cur = await load(list[i], i);
+      if (!cur) { exp.skipped++; continue; }
       tracklist.push([written + fill, cur.t]);
       // blend region: previous track fades out, this one fades in
       if (prev) {
@@ -792,6 +800,16 @@ async function exportMix(pl) {
       }
       if (!last) { prev = cur; prevFade = Math.floor(Math.max(0.05, Math.min(cur.p.fade, cur.p.end - cur.p.mixAt)) * SR); }
     }
+    // the tracks after this one could not be read: let it play out to its real end
+    if (prev) {
+      const stop = Math.min(prev.len, Math.floor(prev.p.end * SR));
+      while (prev.pos < stop) {
+        L[fill] = prev.l[prev.pos] * prev.g; R[fill] = prev.r[prev.pos] * prev.g;
+        prev.pos++;
+        if (++fill === CH) await flush();
+      }
+    }
+    if (!tracklist.length) throw new Error('žiadnu skladbu z playlistu sa nepodarilo načítať. Skús „Vybrať priečinok s hudbou“.');
     await flush();
     const tail = enc.flush(); if (tail.length) parts.push(new Uint8Array(tail));
     const safe = pl.name.replace(/[\\/:*?"<>|]+/g, '_');

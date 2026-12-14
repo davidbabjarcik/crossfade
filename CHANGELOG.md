@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.0.1 – 2026-12-14
+
+### Opravené
+- Export mixu už nezlyhá, keď sa niektorá skladba medzitým presunula, premenovala alebo zmizla z disku. Prehrávač ju skúsi načítať znova, a ak sa to nepodarí, vynechá ju a mix dokončí. Koľko skladieb vynechal, napíše pri hotovom mixe.
+
 ## 1.0.0 – 2026-12-13
 
 ### Pridané
