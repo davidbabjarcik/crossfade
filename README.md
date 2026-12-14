@@ -18,7 +18,7 @@ chrome.exe --app="file:///<cesta k priečinku>/index.html"
 - Preskakovanie ticha na začiatku a doznievania na konci skladby.
 - Výmena basov pri prelínaní.
 - Vyrovnanie hlasitosti medzi skladbami.
-- Export playlistu do jednej MP3 spolu s tracklistom.
+- Export playlistu do MP3 s tracklistom: ako jeden súbor alebo rozdelený na časti, napríklad hodinové. Delí sa vždy medzi skladbami a každá časť je samostatný mix. Časti sa uložia do priečinka, ktorý vyberieš.
 
 Po znovuotvorení appky treba skladbám znova povoliť prístup alebo vybrať priečinok s hudbou, lebo prehliadač si súbory sám nepamätá.
 

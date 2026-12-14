@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.2.0 – 2026-12-14
+
+### Pridané
+- Export mixu sa dá rozdeliť na viac súborov podľa dĺžky, napríklad hodinové mixy. Delí sa vždy medzi skladbami, takže žiadna skladba nie je odstrihnutá. Každá časť je samostatný mix: posledná skladba v nej dohrá do konca a ďalšia časť začína novou skladbou.
+- Každá časť má vlastný tracklist s časmi od začiatku tej časti.
+- Časti sa uložia rovno do priečinka, ktorý vyberieš.
+- Pred exportom appka ukáže odhad dĺžky mixu a počtu častí.
+
 ## 1.1.0 – 2026-12-14
 
 ### Zmenené
