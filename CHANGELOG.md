@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.2.1 – 2026-12-14
+
+### Opravené
+- Tracklisty sú uložené v UTF-8 so značkou BOM a s riadkami pre Windows, takže diakritika sa v Poznámkovom bloku, prehliadači aj iných programoch zobrazí správne.
+
+### Pridané
+- Exportované MP3 majú tag s názvom mixu, číslom časti a albumom, aj s diakritikou. Prehrávače aj Windows tak namiesto prázdneho názvu ukážu, čo to je.
+
 ## 1.2.0 – 2026-12-14
 
 ### Pridané
