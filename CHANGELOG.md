@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.2.2 – 2026-12-14
+
+### Opravené
+- Názvy súborov s pokazenou diakritikou, napríklad „S╠îtedry╠ü vec╠îer“, appka zobrazí správne ako „Štedrý večer“. Takto ich pokazí program, ktorý pri rozbaľovaní ZIP archívu nesprávne prečíta kódovanie. Súbory na disku zostanú bez zmeny.
+
 ## 1.2.1 – 2026-12-14
 
 ### Opravené
