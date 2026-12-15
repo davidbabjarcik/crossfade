@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.2.1 – 2026-12-15
+
+### Fixed
+- Beats of two tracks still clashed at many blends, off by up to 150 ms. The beat grid from the analysis is one tempo for the whole track and drifts from the real beat towards the end, where a blend happens. Before each blend the app now measures where the kicks of both tracks really fall around the blend and lines them up from that. On the tested tracks the kicks of both tracks lie within 10 ms of each other.
+- The time-stretch keeps kicks tighter: a stretched track is never more than 6 ms off its own beat.
+
 ## 2.2.0 – 2026-12-15
 
 ### Added

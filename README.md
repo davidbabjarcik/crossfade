@@ -20,7 +20,7 @@ chrome.exe --app="file:///<path to the folder>/index.html"
 - Skips silence at the start and long fade-outs at the end of a track.
 - Bass swap during the crossfade.
 - Evens out loudness between tracks.
-- Beatmatching: matches the tempo (pitch stays the same), lines up the beats by the kick, claps and hi-hats of both tracks, and places the blend so the vocals of two tracks do not overlap. The blend length is worked out for each pair, from 2 to 32 bars; the Crossfade slider is used only for tracks that cannot be beatmatched.
+- Beatmatching: matches the tempo (pitch stays the same), before each blend measures where the kicks of both tracks really fall and lines them up, and places the blend so the vocals of two tracks do not overlap. The blend length is worked out for each pair, from 2 to 32 bars; the Crossfade slider is used only for tracks that cannot be beatmatched.
 - Key detection (Camelot). With Mind the key on, clashing keys get only a short blend.
 - Shuffle picks the next track by a similar mood, a tempo that can be beatmatched and a key that fits.
 - The top of the app shows how many tracks are analyzed so far.

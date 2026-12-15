@@ -206,7 +206,7 @@
   <section class="list" id="list"></section>
   <footer class="credits">
     <span>Made by DejvoLD © 2026</span>
-    <span>Crossfade v2.2.0</span>
+    <span>Crossfade v2.2.1</span>
     <nav>
       <a href="https://www.instagram.com/david.babjarcik/" target="_blank" rel="noreferrer" title="Instagram" aria-label="Instagram"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.25" cy="6.75" r=".9" fill="currentColor" stroke="none"/></svg></a>
       <a href="https://discord.com/users/521259942204932096" target="_blank" rel="noreferrer" title="Discord" aria-label="Discord"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M20.317 4.3698a19.7913 19.7913 0 00-4.8851-1.5152.0741.0741 0 00-.0785.0371c-.211.3753-.4447.8648-.6083 1.2495-1.8447-.2762-3.68-.2762-5.4868 0-.1636-.3933-.4058-.8742-.6177-1.2495a.077.077 0 00-.0785-.037 19.7363 19.7363 0 00-4.8852 1.515.0699.0699 0 00-.0321.0277C.5334 9.0458-.319 13.5799.0992 18.0578a.0824.0824 0 00.0312.0561c2.0528 1.5076 4.0413 2.4228 5.9929 3.0294a.0777.0777 0 00.0842-.0276c.4616-.6304.8731-1.2952 1.226-1.9942a.076.076 0 00-.0416-.1057c-.6528-.2476-1.2743-.5495-1.8722-.8923a.077.077 0 01-.0076-.1277c.1258-.0943.2517-.1923.3718-.2914a.0743.0743 0 01.0776-.0105c3.9278 1.7933 8.18 1.7933 12.0614 0a.0739.0739 0 01.0785.0095c.1202.099.246.1981.3728.2924a.077.077 0 01-.0066.1276 12.2986 12.2986 0 01-1.873.8914.0766.0766 0 00-.0407.1067c.3604.698.7719 1.3628 1.225 1.9932a.076.076 0 00.0842.0286c1.961-.6067 3.9495-1.5219 6.0023-3.0294a.077.077 0 00.0313-.0552c.5004-5.177-.8382-9.6739-3.5485-13.6604a.061.061 0 00-.0312-.0286zM8.02 15.3312c-1.1825 0-2.1569-1.0857-2.1569-2.419 0-1.3332.9555-2.4189 2.157-2.4189 1.2108 0 2.1757 1.0952 2.1568 2.419 0 1.3332-.9555 2.4189-2.1569 2.4189zm7.9748 0c-1.1825 0-2.1569-1.0857-2.1569-2.419 0-1.3332.9554-2.4189 2.1569-2.4189 1.2108 0 2.1757 1.0952 2.1568 2.419 0 1.3332-.946 2.4189-2.1568 2.4189Z"/></svg></a>
@@ -406,7 +406,7 @@ class Deck {
         plan = alignPlan(plan, oL, oR, Math.floor(other.el.toBuf(plan.mixAt) * ob.sampleRate), ob.sampleRate, bL, bR, buf.sampleRate);
         this.plan = plan;
       }
-      if (plan && plan.beat && Math.abs(plan.rate - 1) > 0.0005) {
+      if (plan && plan.beat && Math.abs(plan.rate - 1) > 1e-5) {
         const sr = buf.sampleRate, L = buf.getChannelData(0), R = buf.numberOfChannels > 1 ? buf.getChannelData(1) : L;
         const r0 = plan.rate, from = Math.floor(plan.inStart * sr);
         await sleep(0);
@@ -1118,7 +1118,7 @@ function id3Tag(fields) {
 // position, writes outLen samples, then joins the rest of the track at speed 1 with a short crossfade.
 // Returns whole new channel arrays and maps times of the original track to positions in them.
 function stretchTrack(L, R, from, outLen, rateAt) {
-  const N = 2048, HOP = N / 2, SEEK = 512, n = L.length;
+  const N = 2048, HOP = N / 2, SEEK = 256, n = L.length;
   outLen = Math.ceil(outLen / HOP) * HOP;
   const win = new Float32Array(N); for (let k = 0; k < N; k++) win[k] = 0.5 - 0.5 * Math.cos(2 * Math.PI * k / N);
   const at = i => i >= 0 && i < n ? L[i] + R[i] : 0;
@@ -1145,53 +1145,78 @@ function stretchTrack(L, R, from, outLen, rateAt) {
   const srcEnd = join + HOP, outEnd = outLen + HOP;
   return { l, r, srcEnd, outEnd, idx: x => x >= srcEnd ? outEnd + (x - srcEnd) : Math.round(outEnd * Math.max(0, x - from) / Math.max(1, srcEnd - from)) };
 }
-// Onsets in three bands (kick, snare and body, hats) at 2 ms steps, reading the track from sample `from` at
-// `rate` source seconds per real second. Used to line up the rhythm of two tracks at a blend.
-function rhythmEnv(L, R, from, secs, sr, rate) {
-  const step = 0.002 * sr * rate, n = Math.floor(secs / 0.002), e = [new Float64Array(n), new Float64Array(n), new Float64Array(n)];
-  const c = f => 1 - Math.exp(-2 * Math.PI * f / sr), c1 = c(150), c2 = c(2000);
+// Finds the beat grid the kick drum really follows in a stretch of audio: its period and where its beats fall.
+// The grid from the analysis is one tempo for the whole track; real tracks drift from it by tens of ms
+// towards their end, which is exactly where a blend happens. from/secs in seconds of the audio given.
+// The rises of bass energy are folded onto one beat for each candidate period; the period that gives the
+// sharpest peak wins and the peak is where the beats fall. Null if there is no clear steady beat.
+function fitBeats(L, R, sr, from, secs, period) {
+  const H = Math.round(sr / 1000), fs = sr / H, n = Math.floor(secs * fs), e = new Float64Array(n);
+  const c = 1 - Math.exp(-2 * Math.PI * 120 / sr), a0 = Math.floor(from * sr);
   let l1 = 0, l2 = 0;
-  const end = Math.min(L.length, Math.floor(from + n * step));
-  for (let i = Math.max(0, Math.floor(from)); i < end; i++) {
-    const x = (L[i] + R[i]) * 0.5; l1 += c1 * (x - l1); l2 += c2 * (x - l2);
-    const j = Math.floor((i - from) / step);
-    e[0][j] += l1 * l1; e[1][j] += (l2 - l1) * (l2 - l1); e[2][j] += (x - l2) * (x - l2);
+  for (let i = Math.max(0, a0 - 4 * H); i < a0; i++) { const x = (L[i] + R[i]) * 0.5; l1 += c * (x - l1); l2 += c * (l1 - l2); }
+  for (let f = 0; f < n; f++) {
+    let v = 0;
+    for (let k = 0, i = a0 + f * H; k < H; k++, i++) { const x = i >= 0 && i < L.length ? (L[i] + R[i]) * 0.5 : 0; l1 += c * (x - l1); l2 += c * (l1 - l2); v += l2 * l2; }
+    e[f] = Math.log(1e-10 + v);
   }
-  return e.map(b => {
-    const out = new Float64Array(n);
-    let m = 0; for (const v of b) m += v; m = m / n * 0.05 + 1e-12;
-    for (let j = 1; j < n; j++) out[j] = Math.max(0, Math.log1p(b[j] / m) - Math.log1p(b[j - 1] / m));
-    return out;
-  });
-}
-// how many seconds (real time) the incoming rhythm has to move so it lies on the outgoing one; 0 if unclear.
-// Each band is compared with the same band (kick with kick, claps with claps, hats with hats), so an offbeat
-// bass or hi-hat of one track cannot be mistaken for the kicks of the other.
-function rhythmLag(ea, eb, maxLag) {
-  const W = Math.round(maxLag / 0.002), curve = new Float64Array(2 * W + 1);
-  for (let band = 0; band < 3; band++) {
-    const A = ea[band], B = eb[band], n = Math.min(A.length, B.length);
-    const mean = a => { let s = 0; for (let k = 0; k < n; k++) s += a[k]; return s / n; }, ma = mean(A), mb = mean(B);
-    let na = 0, nb = 0; for (let k = 0; k < n; k++) { na += (A[k] - ma) ** 2; nb += (B[k] - mb) ** 2; }
-    const norm = Math.sqrt(na * nb) || 1;
-    for (let lag = -W; lag <= W; lag++) {
-      let v = 0;
-      for (let k = W; k < n - W; k++) v += (A[k] - ma) * (B[k + lag] - mb);
-      curve[lag + W] += v / norm;
+  const d = new Float64Array(n);
+  for (let f = 2; f < n - 2; f++) d[f] = Math.max(0, e[f + 2] - e[f - 2]);
+  let best = null;
+  for (let pr = period * 0.99 * fs; pr <= period * 1.01 * fs; pr += period * fs * 0.0002) {
+    const B = Math.ceil(pr), h = new Float64Array(B), sm = new Float64Array(B);
+    for (let f = 0; f < n; f++) h[Math.floor(f % pr)] += d[f];
+    let tot = 0;
+    for (let j = 0; j < B; j++) { tot += h[j]; for (let q = -3; q <= 3; q++) sm[j] += h[(j + q + B) % B]; }
+    let bj = 0; for (let j = 1; j < B; j++) if (sm[j] > sm[bj]) bj = j;
+    const con = sm[bj] / (tot / B * 7 + 1e-12);
+    if (!best || con > best.con) {
+      const y0 = sm[(bj - 1 + B) % B], y2 = sm[(bj + 1) % B], den = y0 - 2 * sm[bj] + y2;
+      best = { con, pr, ph: bj + (den < 0 ? 0.5 * (y0 - y2) / den : 0) };
     }
   }
-  // the analysed beat grids are already close, so a big move (half a beat) has to be clearly better to win
-  for (let k = 0; k < curve.length; k++) curve[k] *= 1 - 0.35 * ((k - W) / W) ** 2;
-  let bi = 0; for (let k = 1; k < curve.length; k++) if (curve[k] > curve[bi]) bi = k;
-  const sorted = [...curve].sort((x, y) => x - y), med = sorted[sorted.length >> 1], top = curve[bi];
-  return top > 0.05 && top > med + 0.6 * (top - sorted[0]) * 0.5 ? (bi - W) * 0.002 : 0;
+  return best.con >= 2 ? { period: best.pr / fs, t0: from + best.ph / fs, con: best.con } : null;
 }
-// fine-tunes where the incoming track starts so its beats fall exactly on the outgoing ones (16 bars compared)
+// fine-tunes the speed and the start of the incoming track so its kicks fall exactly on the outgoing ones.
+// La/Ra are the outgoing track as it sounds (already at its speed), aIdx the sample where the blend starts.
 function alignPlan(plan, La, Ra, aIdx, srA, Lb, Rb, srB) {
-  const beat = 60 / (plan.a.bpm * plan.aRate), secs = 64 * beat;
-  const ea = rhythmEnv(La, Ra, aIdx, secs, srA, 1), eb = rhythmEnv(Lb, Rb, plan.inStart * srB, secs, srB, plan.rate);
-  const lag = rhythmLag(ea, eb, beat / 2);
-  return Object.assign({}, plan, { inStart: Math.max(0, plan.inStart + lag * plan.rate), lag });
+  const beatA = 60 / (plan.a.bpm * plan.aRate), beatB = beatA * plan.rate, aSec = aIdx / srA;
+  // as close to the blend as possible; a breakdown or a drumless intro there makes it look further away
+  const endA = Math.min(La.length / srA, aSec + Math.min(plan.fade, 32 * beatA));
+  let fa = null, fb = null;
+  for (const pre of [32, 96, 160]) {
+    const a = Math.max(0, aSec - pre * beatA);
+    if ((fa = fitBeats(La, Ra, srA, a, endA - a, beatA)) || a === 0) break;
+  }
+  for (const len of [64, 128, 192]) {
+    const secs = Math.min(Lb.length / srB - plan.inStart, len * beatB);
+    if ((fb = fitBeats(Lb, Rb, srB, plan.inStart, secs, beatB)) || secs < len * beatB) break;
+  }
+  // one grid for each track: the speed and the start of the incoming track
+  let rate = plan.rate, inStart = plan.inStart, grid = false;
+  if (fa && fb && Math.abs(fb.period / fa.period / plan.rate - 1) < 0.012) {
+    rate = fb.period / fa.period;
+    // first beat of the outgoing track in the blend (seconds from its start) and the incoming beat nearest the planned start
+    const tA = fa.t0 - aSec, kA = Math.ceil(-tA / fa.period - 1e-6), tA0 = tA + kA * fa.period;
+    const kB = Math.round((plan.inStart + tA0 * rate - fb.t0) / fb.period);
+    inStart = Math.max(0, fb.t0 + kB * fb.period - tA0 * rate);
+    grid = true;
+  }
+  if (grid) return Object.assign({}, plan, { rate, inStart, lag: (inStart - plan.inStart) / rate, fit: true });
+  // a breakdown hides the beat of one of them for a long time: line up the 4-bar stretches of the blend where
+  // both have a clear beat, by the offset most of them agree on
+  const seg = 16 * beatA, offs = [];
+  for (let t = 0; t + seg <= Math.min(plan.fade, La.length / srA - aSec) + 1e-6; t += seg) {
+    const la = fitBeats(La, Ra, srA, aSec + t, seg, beatA), lb = la && fitBeats(Lb, Rb, srB, inStart + t * rate, seg * rate, beatB);
+    if (!la || !lb) continue;
+    const e = ((lb.t0 - inStart) / rate - (la.t0 - aSec)) / beatA;
+    offs.push(e - Math.round(e));
+  }
+  if (!offs.length) return Object.assign({}, plan, { lag: 0, fit: false });   // the grids from the analysis it is
+  // the circular mean, so -0.49 and 0.49 of a beat count as close
+  const ang = Math.atan2(offs.reduce((q, e) => q + Math.sin(2 * Math.PI * e), 0), offs.reduce((q, e) => q + Math.cos(2 * Math.PI * e), 0));
+  const c = ang / (2 * Math.PI) * beatA;
+  return Object.assign({}, plan, { inStart: Math.max(0, inStart + c * rate), lag: c, fit: true });
 }
 function mixEstimate(ts) {
   return ts.reduce((sum, t) => { const p = points(t, t.dur); return sum + Math.max(0, (p.mixAt || p.dur || 240) - (p.start || 0)); }, 0);
@@ -1348,7 +1373,7 @@ async function exportMix(pl, min, dir) {
       // where this track comes in: on its planned bar, at the tempo of the previous one, sliding back to its own
       if (prev && prevPlan && prevPlan.b === cur.t) {
         if (prevPlan.beat) prevPlan = alignPlan(prevPlan, prev.l, prev.r, prev.idx(prevPlan.mixAt), SR, cur.l, cur.r, SR);
-        if (prevPlan.beat && Math.abs(prevPlan.rate - 1) > 0.0005) {
+        if (prevPlan.beat && Math.abs(prevPlan.rate - 1) > 1e-5) {
           exp.step = exp.step.replace(/:.*/, '') + ': matching the tempo'; renderExport(); await tick();
           const r0 = prevPlan.rate, from = Math.floor(prevPlan.inStart * SR);
           const st = stretchTrack(cur.l, cur.r, from, Math.floor((cur.len - from) / r0), () => r0);
