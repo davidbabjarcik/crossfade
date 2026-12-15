@@ -1,5 +1,19 @@
 # Changelog
 
+## 2.2.0 – 2026-12-15
+
+### Added
+- At the top, the app shows how many tracks are analyzed, for example "Analyzing tracks: 37 of 201". Tracks are beatmatched once both are analyzed. The whole library is analyzed in the background, not just what is open.
+- Shuffle picks the next track among the next few by a similar mood (loudness, bass, vocals, brightness, major or minor), a tempo that can be beatmatched and, with Mind the key on, a key that fits.
+
+### Changed
+- With Beatmatch on, the Crossfade length is not used. The length of each blend is worked out for the two tracks, from 2 to 32 bars: as long as the outro and intro allow without two vocals at once.
+- A beatmatched track keeps the matched tempo until its end, so nothing speeds up or slows down outside a blend. The pitch stays the same. A track whose tempo is more than 8 % away plays at its own tempo.
+
+### Fixed
+- Beatmatching was off by tens of milliseconds, so the kicks of two tracks "flammed". The browser's player starts MP3s only on whole MP3 frames and reports a different position than it plays. Tracks now play decoded, through Web Audio, and start exactly on the planned sample.
+- The incoming track is lined up by comparing the rhythm of both tracks band by band (kick with kick, claps with claps, hi-hats with hi-hats), not only by the beat grid from the analysis.
+
 ## 2.1.0 – 2026-12-15
 
 ### Added

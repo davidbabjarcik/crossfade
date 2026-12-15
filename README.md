@@ -2,6 +2,8 @@
 
 A music player that crossfades tracks on its own. It first analyzes every track: where the music starts, when it starts to fade and where it really ends. So the next track never comes in over silence.
 
+![Crossfade playing a track, with the next one planned as a beatmatched blend](docs/screenshots/now-playing.png)
+
 ## Running it
 
 Open `index.html` in Chrome or Edge. To run it as a window of its own:
@@ -18,9 +20,15 @@ chrome.exe --app="file:///<path to the folder>/index.html"
 - Skips silence at the start and long fade-outs at the end of a track.
 - Bass swap during the crossfade.
 - Evens out loudness between tracks.
-- Beatmatching: matches the tempo, lines up beats and bars, and places the blend so the vocals of two tracks do not overlap.
-- Key detection (Camelot). With Mind the key on, shuffle prefers a next track in a key that fits, and clashing keys get only a short blend.
+- Beatmatching: matches the tempo (pitch stays the same), lines up the beats by the kick, claps and hi-hats of both tracks, and places the blend so the vocals of two tracks do not overlap. The blend length is worked out for each pair, from 2 to 32 bars; the Crossfade slider is used only for tracks that cannot be beatmatched.
+- Key detection (Camelot). With Mind the key on, clashing keys get only a short blend.
+- Shuffle picks the next track by a similar mood, a tempo that can be beatmatched and a key that fits.
+- The top of the app shows how many tracks are analyzed so far.
 - Exports a playlist to MP3 with a tracklist: as one file, or split into parts, for example one hour each. It is always split between tracks and every part is a mix of its own. The parts are saved to a folder you choose.
+
+![A playlist with tempo and key of every track](docs/screenshots/playlist.png)
+
+![Export options for a playlist](docs/screenshots/export.png)
 
 After the app is reopened, the tracks need access again, or you choose the music folder, because the browser does not remember the files by itself.
 
