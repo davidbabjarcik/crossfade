@@ -1,5 +1,15 @@
 # Changelog
 
+## 2.3.0 – 2026-12-15
+
+### Changed
+- After a beatmatched blend the incoming track slides back to its own tempo over 32 beats, instead of keeping the matched tempo to its end.
+- Beatmatching is used only for tracks with a steady beat (a clear, even kick in at least a quarter of the track). Other tracks, such as old recordings played live, get a plain crossfade of the length set by the Crossfade slider. The library is analyzed again once.
+- The track list shows the key also for tracks without a steady beat.
+
+### Fixed
+- Two tracks without a steady beat were "beatmatched" anyway, sped up and blended in 2 seconds, and sounded far off.
+
 ## 2.2.2 – 2026-12-15
 
 ### Changed

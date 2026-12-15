@@ -207,7 +207,7 @@
   <section class="list" id="list"></section>
   <footer class="credits">
     <span>Made by DejvoLD © 2026</span>
-    <span>Crossfade v2.2.2</span>
+    <span>Crossfade v2.3.0</span>
     <nav>
       <a href="https://www.instagram.com/david.babjarcik/" target="_blank" rel="noreferrer" title="Instagram" aria-label="Instagram"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.25" cy="6.75" r=".9" fill="currentColor" stroke="none"/></svg></a>
       <a href="https://discord.com/users/521259942204932096" target="_blank" rel="noreferrer" title="Discord" aria-label="Discord"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M20.317 4.3698a19.7913 19.7913 0 00-4.8851-1.5152.0741.0741 0 00-.0785.0371c-.211.3753-.4447.8648-.6083 1.2495-1.8447-.2762-3.68-.2762-5.4868 0-.1636-.3933-.4058-.8742-.6177-1.2495a.077.077 0 00-.0785-.037 19.7363 19.7363 0 00-4.8852 1.515.0699.0699 0 00-.0321.0277C.5334 9.0458-.319 13.5799.0992 18.0578a.0824.0824 0 00.0312.0561c2.0528 1.5076 4.0413 2.4228 5.9929 3.0294a.0777.0777 0 00.0842-.0276c.4616-.6304.8731-1.2952 1.226-1.9942a.076.076 0 00-.0416-.1057c-.6528-.2476-1.2743-.5495-1.8722-.8923a.077.077 0 01-.0076-.1277c.1258-.0943.2517-.1923.3718-.2914a.0743.0743 0 01.0776-.0105c3.9278 1.7933 8.18 1.7933 12.0614 0a.0739.0739 0 01.0785.0095c.1202.099.246.1981.3728.2924a.077.077 0 01-.0066.1276 12.2986 12.2986 0 01-1.873.8914.0766.0766 0 00-.0407.1067c.3604.698.7719 1.3628 1.225 1.9932a.076.076 0 00.0842.0286c1.961-.6067 3.9495-1.5219 6.0023-3.0294a.077.077 0 00.0313-.0552c.5004-5.177-.8382-9.6739-3.5485-13.6604a.061.061 0 00-.0312-.0286zM8.02 15.3312c-1.1825 0-2.1569-1.0857-2.1569-2.419 0-1.3332.9555-2.4189 2.157-2.4189 1.2108 0 2.1757 1.0952 2.1568 2.419 0 1.3332-.9555 2.4189-2.1569 2.4189zm7.9748 0c-1.1825 0-2.1569-1.0857-2.1569-2.419 0-1.3332.9554-2.4189 2.1569-2.4189 1.2108 0 2.1757 1.0952 2.1568 2.419 0 1.3332-.946 2.4189-2.1568 2.4189Z"/></svg></a>
@@ -300,7 +300,7 @@ function makeTrack(m) {
   return t;
 }
 function saveMeta(t) {
-  const an = t.analyzed && !t.noAnalysis ? { dur: t.dur, start: t.start, end: t.end, fullEnd: t.fullEnd, gain: t.gain, loud: t.loud, anV: t.anV, bpm: t.bpm, beat0: t.beat0, bar0: t.bar0, phrase0: t.phrase0, bars: t.bars, tone: t.tone, mood: t.mood } : null;
+  const an = t.analyzed && !t.noAnalysis ? { dur: t.dur, start: t.start, end: t.end, fullEnd: t.fullEnd, gain: t.gain, loud: t.loud, anV: t.anV, bpm: t.bpm, beat0: t.beat0, bar0: t.bar0, phrase0: t.phrase0, bars: t.bars, tone: t.tone, mood: t.mood, steady: t.steady } : null;
   dbPut('files', { key: t.key, name: t.name, path: t.path, size: t.size, handle: t.handle || undefined, an });
 }
 const playable = t => !!t && !t.error && !t.blocked && !!(t.file || t.handle);
@@ -357,8 +357,8 @@ function setParam(p, v) { const n = ctx.currentTime; p.cancelScheduledValues(n);
 // the track's own, also when the buffer starts with a beatmatched, stretched part (map).
 class BufPlayer {
   constructor(deck) { this.deck = deck; this.buf = null; this.src = null; this.paused = true; this.t0 = 0; this.q0 = 0; this.map = null; this.duration = NaN; }
-  toTrack(q) { const m = this.map; if (!m) return q; return q >= m.qEnd ? m.sEnd + (q - m.qEnd) : m.from + (m.sEnd - m.from) * q / m.qEnd; }
-  toBuf(sec) { const m = this.map; if (!m) return Math.max(0, sec); return sec >= m.sEnd ? m.qEnd + (sec - m.sEnd) : Math.max(0, (sec - m.from) / (m.sEnd - m.from) * m.qEnd); }
+  toTrack(q) { const m = this.map; if (!m) return q; return q >= m.qEnd ? m.sEnd + (q - m.qEnd) : lerpPts(m.pts, 0, 1, q); }
+  toBuf(sec) { const m = this.map; if (!m) return Math.max(0, sec); return sec >= m.sEnd ? m.qEnd + (sec - m.sEnd) : Math.max(0, lerpPts(m.pts, 1, 0, sec)); }
   get bufPos() { return this.paused ? this.q0 : this.q0 + Math.max(0, ctx.currentTime - this.t0); }
   get currentTime() { return this.buf ? this.toTrack(Math.min(this.bufPos, this.buf.duration)) : 0; }
   set currentTime(sec) { const was = !this.paused; this.stopSrc(); this.q0 = this.toBuf(sec); this.paused = true; if (was) this.start(ctx.currentTime); }
@@ -390,8 +390,8 @@ class Deck {
     this.normG.connect(this.hp).connect(this.fadeG).connect(master);
     this.track = null; this.timer = null; this.key = null; this.loading = null;
   }
-  // decodes the track; for a beatmatched blend it is stretched (pitch kept) to the tempo of the playing track
-  // and keeps that tempo to its end, so nothing changes speed outside a blend
+  // decodes the track; for a beatmatched blend it is stretched (pitch kept) to the tempo of the playing track,
+  // and after the blend it slides back to its own tempo over 32 beats
   load(t, plan) {
     const key = (t && t.key) + '#' + planKey(plan);
     if (this.key === key && this.loading) return this.loading;
@@ -411,12 +411,11 @@ class Deck {
         const sr = buf.sampleRate, L = buf.getChannelData(0), R = buf.numberOfChannels > 1 ? buf.getChannelData(1) : L;
         const r0 = plan.rate, from = Math.floor(plan.inStart * sr);
         await sleep(0);
-        const st = stretchTrack(L, R, from, Math.floor((L.length - from) / r0), () => r0);
+        const st = stretchTrack(L, R, from, Math.min(rampLen(plan, sr), Math.floor((L.length - from) / r0)), rampRate(plan, sr));
         if (this.key !== key) return false;
         b = new AudioBuffer({ length: st.l.length, numberOfChannels: 2, sampleRate: sr });
         b.copyToChannel(st.l, 0); b.copyToChannel(st.r, 1);
-        map = { from: plan.inStart, sEnd: st.srcEnd / sr, qEnd: st.outEnd / sr };
-        this.rate = r0;
+        map = { from: plan.inStart, sEnd: st.srcEnd / sr, qEnd: st.outEnd / sr, pts: st.pts.map(([o, x]) => [o / sr, x / sr]) };
       }
       this.el.buf = b; this.el.map = map; this.el.duration = buf.duration; this.el.q0 = 0; this.plan = plan;
       return true;
@@ -479,7 +478,7 @@ function points(t, dur) {
 // With beatmatching, the next track is played at the tempo of this one (rate), it comes in on a bar of its own
 // (inStart) exactly on a bar of this one (mixAt), and the overlap is a whole number of bars. Of the possible bars,
 // it takes the one closest to where a plain crossfade would start, unless vocals of both tracks would overlap there.
-const hasBeat = t => !!t && t.bpm > 0 && t.anV === AN_V && !t.noAnalysis;
+const hasBeat = t => !!t && t.bpm > 0 && t.steady >= 0.25 && t.anV === AN_V && !t.noAnalysis;
 const busyAt = (t, sec) => { const i = Math.floor((sec - t.bar0) / (240 / t.bpm)); return !!t.bars && i >= 0 && i < t.bars.length && +t.bars[i] >= 4; };
 const planCache = new Map();
 // aRate: the speed the playing track runs at (it keeps the tempo it was matched to)
@@ -768,7 +767,7 @@ function measure(buf) {
 }
 
 // ================= tempo, beats, bars, vocals, key =================
-const AN_V = 4;   // analysis version; tracks analyzed by an older version are analyzed again
+const AN_V = 5;   // analysis version; tracks analyzed by an older version are analyzed again
 // Onset strength from the bass band (kicks) and the whole signal, at 128-sample steps.
 // Tempo comes from its autocorrelation, refined by how sharply the onsets line up on a beat grid.
 // Bars and phrases start where the sound changes most often. Per bar it keeps how much is going on in
@@ -858,7 +857,12 @@ function beatInfo(buf, start, end) {
   // mood: share of bass, share of the voice range, share of the rest (brightness)
   let sl = 0, sm = 0, sf = 0; for (let f = fs; f < fe; f++) { sl += low[f]; sm += mid[f]; sf += full[f]; }
   const mood = [sl / sf, sm / sf].map(x => Math.round(x * 1000) / 1000);
-  return { bpm: Math.round(bpm * 100) / 100, beat0, bar0, phrase0, bars, mood };
+  // how steady the beat is: the share of 4-bar stretches with a clear, even kick. Music played live without a
+  // drum machine (old recordings, ballads) has a tempo, but not one two tracks could be locked to
+  let segs = 0, ok = 0;
+  for (let s = start; s + 4 * bar <= end; s += 4 * bar) { segs++; if (fitBeats(L, R, sr, s, 4 * bar, beat)) ok++; }
+  const steady = segs ? Math.round(ok / segs * 100) / 100 : 0;
+  return { bpm: Math.round(bpm * 100) / 100, beat0, bar0, phrase0, bars, mood, steady };
 }
 function fft(re, im) {
   const n = re.length;
@@ -1118,6 +1122,22 @@ function id3Tag(fields) {
 // Time-stretch without changing pitch (WSOLA): reads L/R from sample `from` at a speed given per output
 // position, writes outLen samples, then joins the rest of the track at speed 1 with a short crossfade.
 // Returns whole new channel arrays and maps times of the original track to positions in them.
+// linear interpolation in a list of [a, b] pairs sorted by both: the value in column `out` where column `inn` is x
+function lerpPts(pts, inn, out, x) {
+  let lo = 0, hi = pts.length - 1;
+  if (x <= pts[0][inn]) return pts[0][out];
+  if (x >= pts[hi][inn]) return pts[hi][out];
+  while (hi - lo > 1) { const m = (lo + hi) >> 1; if (pts[m][inn] <= x) lo = m; else hi = m; }
+  const a = pts[lo], b = pts[hi];
+  return a[out] + (b[out] - a[out]) * (x - a[inn]) / (b[inn] - a[inn] || 1);
+}
+// the speed of an incoming beatmatched track: its matched tempo through the blend, then back to its own tempo
+// over 32 beats; output sample o
+function rampRate(plan, sr) {
+  const fadeN = plan.fade * sr, rampN = 32 * 60 / (plan.a.bpm * plan.aRate) * sr, r0 = plan.rate;
+  return o => o < fadeN ? r0 : r0 + (1 - r0) * Math.min(1, (o - fadeN) / rampN);
+}
+const rampLen = (plan, sr) => Math.ceil((plan.fade + 32 * 60 / (plan.a.bpm * plan.aRate)) * sr);
 function stretchTrack(L, R, from, outLen, rateAt) {
   const N = 2048, HOP = N / 2, SEEK = 256, n = L.length;
   outLen = Math.ceil(outLen / HOP) * HOP;
@@ -1131,12 +1151,13 @@ function stretchTrack(L, R, from, outLen, rateAt) {
     return s + best;
   };
   let pos = from, prev = -1;
+  const pts = [];   // [output sample, source sample] for every frame, for mapping positions both ways
   const headL = new Float32Array(outLen + HOP), headR = new Float32Array(outLen + HOP);
   for (let o = 0; o < outLen; o += HOP) {
     let st = Math.round(pos);
     if (prev >= 0) st = match(prev + HOP, st);
     for (let k = 0; k < N; k++) { const i = st + k, j = o + k; if (i < 0 || i >= n || j >= headL.length) continue; headL[j] += L[i] * win[k]; headR[j] += R[i] * win[k]; }
-    prev = st; pos += HOP * rateAt(o);
+    pts.push([o, pos]); prev = st; pos += HOP * rateAt(o);
   }
   const join = Math.min(n, Math.max(0, match(prev + HOP, Math.round(pos))));
   for (let k = 0; k < HOP; k++) { const i = join + k; if (i < n) { headL[outLen + k] += L[i] * win[k]; headR[outLen + k] += R[i] * win[k]; } }
@@ -1144,7 +1165,8 @@ function stretchTrack(L, R, from, outLen, rateAt) {
   l.set(headL); r.set(headR);
   if (rest) { l.set(L.subarray(join + HOP), outLen + HOP); r.set(R.subarray(join + HOP), outLen + HOP); }
   const srcEnd = join + HOP, outEnd = outLen + HOP;
-  return { l, r, srcEnd, outEnd, idx: x => x >= srcEnd ? outEnd + (x - srcEnd) : Math.round(outEnd * Math.max(0, x - from) / Math.max(1, srcEnd - from)) };
+  pts.push([outEnd, srcEnd]);
+  return { l, r, srcEnd, outEnd, pts, idx: x => x >= srcEnd ? outEnd + (x - srcEnd) : Math.round(lerpPts(pts, 1, 0, x)) };
 }
 // Finds the beat grid the kick drum really follows in a stretch of audio: its period and where its beats fall.
 // The grid from the analysis is one tempo for the whole track; real tracks drift from it by tens of ms
@@ -1377,8 +1399,8 @@ async function exportMix(pl, min, dir) {
         if (prevPlan.beat && Math.abs(prevPlan.rate - 1) > 1e-5) {
           exp.step = exp.step.replace(/:.*/, '') + ': matching the tempo'; renderExport(); await tick();
           const r0 = prevPlan.rate, from = Math.floor(prevPlan.inStart * SR);
-          const st = stretchTrack(cur.l, cur.r, from, Math.floor((cur.len - from) / r0), () => r0);
-          cur.l = st.l; cur.r = st.r; cur.len = st.l.length; cur.pos = 0; cur.idx = sec => st.idx(Math.floor(sec * SR)); cur.rate = r0;
+          const st = stretchTrack(cur.l, cur.r, from, Math.min(rampLen(prevPlan, SR), Math.floor((cur.len - from) / r0)), rampRate(prevPlan, SR));
+          cur.l = st.l; cur.r = st.r; cur.len = st.l.length; cur.pos = 0; cur.idx = sec => st.idx(Math.floor(sec * SR));
         } else cur.pos = Math.floor(prevPlan.inStart * SR);
       }
       part.tracklist.push([written + fill, cur.t]);
@@ -1562,7 +1584,7 @@ function row(t, o) {
     if (t.error) info = 'cannot play';
     else if (!t.file && !t.analyzed) info = 'needs access';
     else if (!t.analyzed) info = 'analyzing…';
-    else if (!t.noAnalysis) { const p = points(t); info = (hasBeat(t) ? Math.round(t.bpm) + ' BPM, ' + (t.tone != null ? camelot(t.tone) + ', ' : '') : '') + (p.start > 0.3 ? 'silence ' + p.start.toFixed(1) + ' s, ' : '') + 'fades from ' + fmt(p.mixAt); }
+    else if (!t.noAnalysis) { const p = points(t); info = (hasBeat(t) ? Math.round(t.bpm) + ' BPM, ' : '') + (t.tone != null && t.anV === AN_V ? camelot(t.tone) + ', ' : '') + (p.start > 0.3 ? 'silence ' + p.start.toFixed(1) + ' s, ' : '') + 'fades from ' + fmt(p.mixAt); }
     else info = '';
     if (!t.file && t.analyzed && !t.error) info = 'needs access';
   }
