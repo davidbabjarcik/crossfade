@@ -1,46 +1,55 @@
 # Changelog
 
+## 2.0.0 – 2026-12-15
+
+### Changed
+- The app is now called Crossfade and is fully in English: all texts, buttons, hints, the README and this changelog.
+- Exported parts and tracklists are named "part" instead of "časť".
+- The desktop shortcut and icon carry the new name.
+
+Playlists, history and settings saved under the old name stay.
+
 ## 1.2.2 – 2026-12-14
 
-### Opravené
-- Názvy súborov s pokazenou diakritikou, napríklad „S╠îtedry╠ü vec╠îer“, appka zobrazí správne ako „Štedrý večer“. Takto ich pokazí program, ktorý pri rozbaľovaní ZIP archívu nesprávne prečíta kódovanie. Súbory na disku zostanú bez zmeny.
+### Fixed
+- File names with broken accents, such as "S╠îtedry╠ü vec╠îer", are shown correctly as "Štedrý večer". A program that reads the encoding wrong while unpacking a ZIP archive breaks them like this. The files on disk stay unchanged.
 
 ## 1.2.1 – 2026-12-14
 
-### Opravené
-- Tracklisty sú uložené v UTF-8 so značkou BOM a s riadkami pre Windows, takže diakritika sa v Poznámkovom bloku, prehliadači aj iných programoch zobrazí správne.
+### Fixed
+- Tracklists are saved as UTF-8 with a BOM and Windows line endings, so accented letters show correctly in Notepad, the browser and other programs.
 
-### Pridané
-- Exportované MP3 majú tag s názvom mixu, číslom časti a albumom, aj s diakritikou. Prehrávače aj Windows tak namiesto prázdneho názvu ukážu, čo to je.
+### Added
+- Exported MP3s carry a tag with the mix name, part number and album, accents included. Players and Windows show what the file is instead of an empty title.
 
 ## 1.2.0 – 2026-12-14
 
-### Pridané
-- Export mixu sa dá rozdeliť na viac súborov podľa dĺžky, napríklad hodinové mixy. Delí sa vždy medzi skladbami, takže žiadna skladba nie je odstrihnutá. Každá časť je samostatný mix: posledná skladba v nej dohrá do konca a ďalšia časť začína novou skladbou.
-- Každá časť má vlastný tracklist s časmi od začiatku tej časti.
-- Časti sa uložia rovno do priečinka, ktorý vyberieš.
-- Pred exportom appka ukáže odhad dĺžky mixu a počtu častí.
+### Added
+- The exported mix can be split into several files by length, for example one-hour mixes. It is always split between tracks, so no track is cut off. Every part is a mix of its own: its last track plays to the end and the next part starts with a new track.
+- Every part has its own tracklist with times from the start of that part.
+- The parts are saved straight to a folder you choose.
+- Before exporting, the app shows an estimate of the mix length and the number of parts.
 
 ## 1.1.0 – 2026-12-14
 
-### Zmenené
-- Export mixu do MP3 je zhruba 8-krát rýchlejší. Kódovanie beží naraz na viacerých jadrách procesora a ďalšia skladba sa načítava, kým sa mixuje predošlá. Hodinový mix trvá asi minútu.
-- Export sa nespomalí, keď je okno appky v pozadí alebo minimalizované.
+### Changed
+- MP3 export is about 8 times faster. Encoding runs on several processor cores at once, and the next track loads while the previous one is mixed. An hour-long mix takes about a minute.
+- Export does not slow down when the app window is in the background or minimized.
 
 ## 1.0.1 – 2026-12-14
 
-### Opravené
-- Export mixu už nezlyhá, keď sa niektorá skladba medzitým presunula, premenovala alebo zmizla z disku. Prehrávač ju skúsi načítať znova, a ak sa to nepodarí, vynechá ju a mix dokončí. Koľko skladieb vynechal, napíše pri hotovom mixe.
+### Fixed
+- Export no longer fails when a track has been moved, renamed or removed from the disk in the meantime. The player tries to load it again, and if that fails, it skips the track and finishes the mix. The finished mix says how many tracks were skipped.
 
 ## 1.0.0 – 2026-12-13
 
-### Pridané
-- Automatické prelínanie skladieb. Prehrávač nájde, kde hudba naozaj začína a kde sa začína stišovať, takže preskočí ticho na začiatku aj dlhé doznievanie na konci. Tiché pasáže v strede skladby prechod nespustia.
-- Vyrovnanie hlasitosti medzi skladbami.
-- Výmena basov počas prelínania.
-- Fronta, ktorá sa posúva. Hore je vždy to, čo práve hrá, a pod tým, čo príde na rad.
-- Playlisty s pridávaním súborov aj celých priečinkov a s presúvaním skladieb.
-- História prehratých skladieb rozdelená po dňoch.
-- Vyhľadávanie v každom zozname.
-- Export mixu z playlistu do jednej MP3 (320 kbps) s tracklistom.
-- Logo, ikona a podpis autora naspodku.
+### Added
+- Automatic crossfading. The player finds where the music really starts and where it starts to fade, so it skips silence at the start and long fade-outs at the end. Quiet passages in the middle of a track do not trigger the crossfade.
+- Loudness evened out between tracks.
+- Bass swap during the crossfade.
+- A queue that moves along. What is playing now is always on top, with what comes next below it.
+- Playlists with adding files and whole folders, and reordering tracks.
+- Play history split by day.
+- Search in every list.
+- Export of a playlist mix to one MP3 (320 kbps) with a tracklist.
+- Logo, icon and the author's signature at the bottom.

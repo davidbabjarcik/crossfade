@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html lang="sk">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Prelínač</title>
+<title>Crossfade</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230f1113'/%3E%3Cpath d='M5 10c8 0 14 12 22 12' fill='none' stroke='%23ffb347' stroke-width='3.2' stroke-linecap='round'/%3E%3Cpath d='M5 22c8 0 14-12 22-12' fill='none' stroke='%23e8e6e3' stroke-width='3.2' stroke-linecap='round'/%3E%3C/svg%3E">
 <style>
   :root {
@@ -145,7 +145,7 @@
 <aside>
   <div class="brand">
     <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M4 9.5c8.5 0 15 13 24 13" fill="none" stroke="#ffb347" stroke-width="3.2" stroke-linecap="round"/><path d="M4 22.5c8.5 0 15-13 24-13" fill="none" stroke="#e8e6e3" stroke-width="3.2" stroke-linecap="round"/></svg>
-    <span>Prelínač</span>
+    <span>Crossfade</span>
   </div>
   <div id="navs"></div>
 </aside>
@@ -154,7 +154,7 @@
   <section class="player">
     <canvas id="viz"></canvas>
     <div class="now">
-      <div class="title" id="nowTitle">Zatiaľ nič nehrá</div>
+      <div class="title" id="nowTitle">Nothing playing yet</div>
       <div class="artist" id="nowArtist">&nbsp;</div>
       <div class="next" id="nowNext">&nbsp;</div>
     </div>
@@ -169,27 +169,27 @@
       <span id="tLeft">0:00</span>
     </div>
     <div class="controls">
-      <button class="ic" id="shuffle" title="Náhodne"><svg viewBox="0 0 24 24"><path d="M10.6 9.2 5.4 4 4 5.4l5.2 5.2 1.4-1.4ZM14.5 4l2 2L4 18.6 5.4 20 18 7.5l2 2V4h-5.5Zm.3 9.4-1.4 1.4 3.1 3.1-2 2.1H20v-5.5l-2 2-3.2-3.1Z"/></svg></button>
-      <button class="ic" id="prev" title="Predošlá (←)"><svg viewBox="0 0 24 24"><path d="M6 6h2v12H6zm3.5 6 8.5 6V6z"/></svg></button>
-      <button class="ic play" id="play" title="Hrať / pauza (medzerník)"><svg viewBox="0 0 24 24" id="playIcon"><path d="M8 5v14l11-7z"/></svg></button>
-      <button class="ic" id="next" title="Ďalšia, prelínanie hneď (→)"><svg viewBox="0 0 24 24"><path d="M6 18l8.5-6L6 6v12zM16 6v12h2V6h-2z"/></svg></button>
-      <button class="ic" id="repeat" title="Opakovať playlist"><svg viewBox="0 0 24 24"><path d="M7 7h10v3l4-4-4-4v3H5v6h2V7zm10 10H7v-3l-4 4 4 4v-3h12v-6h-2v4z"/></svg></button>
+      <button class="ic" id="shuffle" title="Shuffle"><svg viewBox="0 0 24 24"><path d="M10.6 9.2 5.4 4 4 5.4l5.2 5.2 1.4-1.4ZM14.5 4l2 2L4 18.6 5.4 20 18 7.5l2 2V4h-5.5Zm.3 9.4-1.4 1.4 3.1 3.1-2 2.1H20v-5.5l-2 2-3.2-3.1Z"/></svg></button>
+      <button class="ic" id="prev" title="Previous (←)"><svg viewBox="0 0 24 24"><path d="M6 6h2v12H6zm3.5 6 8.5 6V6z"/></svg></button>
+      <button class="ic play" id="play" title="Play / pause (Space)"><svg viewBox="0 0 24 24" id="playIcon"><path d="M8 5v14l11-7z"/></svg></button>
+      <button class="ic" id="next" title="Next, crossfade now (→)"><svg viewBox="0 0 24 24"><path d="M6 18l8.5-6L6 6v12zM16 6v12h2V6h-2z"/></svg></button>
+      <button class="ic" id="repeat" title="Repeat playlist"><svg viewBox="0 0 24 24"><path d="M7 7h10v3l4-4-4-4v3H5v6h2V7zm10 10H7v-3l-4 4 4 4v-3h12v-6h-2v4z"/></svg></button>
       <div class="vol">
         <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><path d="M3 9v6h4l5 5V4L7 9H3zm13.5 3A4.5 4.5 0 0 0 14 7.97v8.05A4.5 4.5 0 0 0 16.5 12z"/></svg>
-        <input type="range" id="vol" min="0" max="1" step="0.01" title="Hlasitosť">
+        <input type="range" id="vol" min="0" max="1" step="0.01" title="Volume">
       </div>
     </div>
   </section>
 
   <section class="settings">
-    <label title="Ako dlho sa dve skladby prekrývajú">Prelínanie
+    <label title="How long two tracks overlap">Crossfade
       <input type="range" id="fade" min="0" max="20" step="0.5"><output id="fadeOut"></output></label>
-    <label title="Preskočí ticho na začiatku a nebude čakať na stíšenie do ticha na konci. Prelínať začne, keď skladba začne doznievať.">
-      <input type="checkbox" id="smart"> Preskočiť ticho a doznievanie</label>
-    <label title="Odchádzajúcej skladbe počas prelínania postupne ubudnú basy a nová ich prevezme, aby sa dve basové linky nebili">
-      <input type="checkbox" id="bassSwap"> Výmena basov pri prelínaní</label>
-    <label title="Hlasitejšie skladby stíši, tichšie zosilní">
-      <input type="checkbox" id="norm"> Vyrovnať hlasitosť</label>
+    <label title="Skips silence at the start and does not wait for the track to fade to silence at the end. The crossfade starts when the track begins to fade out.">
+      <input type="checkbox" id="smart"> Skip silence and fade-outs</label>
+    <label title="During the crossfade the outgoing track gradually loses its bass and the new one takes it over, so two bass lines do not clash">
+      <input type="checkbox" id="bassSwap"> Bass swap during crossfade</label>
+    <label title="Turns louder tracks down and quieter ones up">
+      <input type="checkbox" id="norm"> Even out loudness</label>
   </section>
 
   <section class="vhead" id="vhead"></section>
@@ -198,7 +198,7 @@
   <section class="list" id="list"></section>
   <footer class="credits">
     <span>Made by DejvoLD © 2026</span>
-    <span>Prelínač v1.2.2</span>
+    <span>Crossfade v2.0.0</span>
     <nav>
       <a href="https://www.instagram.com/david.babjarcik/" target="_blank" rel="noreferrer" title="Instagram" aria-label="Instagram"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.25" cy="6.75" r=".9" fill="currentColor" stroke="none"/></svg></a>
       <a href="https://discord.com/users/521259942204932096" target="_blank" rel="noreferrer" title="Discord" aria-label="Discord"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M20.317 4.3698a19.7913 19.7913 0 00-4.8851-1.5152.0741.0741 0 00-.0785.0371c-.211.3753-.4447.8648-.6083 1.2495-1.8447-.2762-3.68-.2762-5.4868 0-.1636-.3933-.4058-.8742-.6177-1.2495a.077.077 0 00-.0785-.037 19.7363 19.7363 0 00-4.8852 1.515.0699.0699 0 00-.0321.0277C.5334 9.0458-.319 13.5799.0992 18.0578a.0824.0824 0 00.0312.0561c2.0528 1.5076 4.0413 2.4228 5.9929 3.0294a.0777.0777 0 00.0842-.0276c.4616-.6304.8731-1.2952 1.226-1.9942a.076.076 0 00-.0416-.1057c-.6528-.2476-1.2743-.5495-1.8722-.8923a.077.077 0 01-.0076-.1277c.1258-.0943.2517-.1923.3718-.2914a.0743.0743 0 01.0776-.0105c3.9278 1.7933 8.18 1.7933 12.0614 0a.0739.0739 0 01.0785.0095c.1202.099.246.1981.3728.2924a.077.077 0 01-.0066.1276 12.2986 12.2986 0 01-1.873.8914.0766.0766 0 00-.0407.1067c.3604.698.7719 1.3628 1.225 1.9932a.076.076 0 00.0842.0286c1.961-.6067 3.9495-1.5219 6.0023-3.0294a.077.077 0 00.0313-.0552c.5004-5.177-.8382-9.6739-3.5485-13.6604a.061.061 0 00-.0312-.0286zM8.02 15.3312c-1.1825 0-2.1569-1.0857-2.1569-2.419 0-1.3332.9555-2.4189 2.157-2.4189 1.2108 0 2.1757 1.0952 2.1568 2.419 0 1.3332-.9555 2.4189-2.1569 2.4189zm7.9748 0c-1.1825 0-2.1569-1.0857-2.1569-2.419 0-1.3332.9554-2.4189 2.1569-2.4189 1.2108 0 2.1757 1.0952 2.1568 2.419 0 1.3332-.946 2.4189-2.1568 2.4189Z"/></svg></a>
@@ -210,7 +210,7 @@
 
 <input type="file" id="fileIn" multiple accept="audio/*,.flac,.opus,.m4a" hidden>
 <input type="file" id="dirIn" webkitdirectory multiple hidden>
-<div id="drop">Pusti skladby alebo priečinok</div>
+<div id="drop">Drop tracks or a folder</div>
 <div id="toast"></div>
 
 <script src="lame.min.js"></script>
@@ -225,12 +225,13 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
 const AUDIO_EXT = /\.(mp3|m4a|aac|mp4|wav|flac|ogg|oga|opus|webm|aif|aiff)$/i;
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const fmt = s => { if (!isFinite(s) || s < 0) s = 0; s = Math.floor(s); const h = Math.floor(s / 3600), m = Math.floor(s / 60) % 60, x = String(s % 60).padStart(2, '0'); return h ? `${h}:${String(m).padStart(2, '0')}:${x}` : `${m}:${x}`; };
-const skladieb = n => n === 1 ? '1 skladba' : n >= 2 && n <= 4 ? n + ' skladby' : n + ' skladieb';
+const tracksWord = n => n === 1 ? '1 track' : n + ' tracks';
 const shuffleArr = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.random() * (i + 1) | 0; [a[i], a[j]] = [a[j], a[i]]; } return a; };
 let toastT = null;
 function toast(msg) { const e = $('toast'); e.textContent = msg; e.style.display = 'block'; clearTimeout(toastT); toastT = setTimeout(() => (e.style.display = 'none'), 2800); }
 
 // ================= storage (IndexedDB) =================
+// storage keys keep the app's old name "prelinac", so libraries, playlists and settings saved before the rename stay
 let dbp = null;
 function db() {
   return dbp ||= new Promise((res, rej) => {
@@ -307,7 +308,7 @@ function newPlaylist(name) {
   return pl;
 }
 function deletePlaylist(pl) {
-  if (!confirm(`Zmazať playlist „${pl.name}“? Skladby na disku zostanú.`)) return;
+  if (!confirm(`Delete playlist "${pl.name}"? The tracks stay on disk.`)) return;
   playlists = playlists.filter(p => p !== pl); dbDel('playlists', pl.id);
   if (queueSource === pl.id) queueSource = null;
   setView({ type: 'queue' });
@@ -425,7 +426,7 @@ async function startTrack(t, mode) {
     if (!t.file) {
       const ok = await ensureAccess(t);
       if (my !== gen) return;
-      if (!ok) { t.blocked = true; skip('Skladbu treba znova sprístupniť: ' + t.title); return; }
+      if (!ok) { t.blocked = true; skip('Access to the track is needed again: ' + t.title); return; }
     }
     const out = active && active.track ? active : null;
     const inc = decks[0] === out ? decks[1] : decks[0];
@@ -435,12 +436,12 @@ async function startTrack(t, mode) {
 
     inc.load(t);
     try { await waitMeta(inc.el); }
-    catch { if (my === gen) { t.error = true; inc.clear(); skip('Nedá sa prehrať: ' + t.title); } return; }
+    catch { if (my === gen) { t.error = true; inc.clear(); skip('Cannot play: ' + t.title); } return; }
     if (my !== gen) return;
 
     inc.el.currentTime = points(t, inc.el.duration).start;
     try { await inc.el.play(); }
-    catch { if (my === gen) { inc.clear(); toast('Klikni na Hrať'); } return; }
+    catch { if (my === gen) { inc.clear(); toast('Click Play'); } return; }
     if (my !== gen) return;
 
     const outPlaying = out && !out.el.paused;
@@ -474,7 +475,7 @@ function onEnded(deck) {
 function onDeckError(deck) {
   if (!deck.track || deck !== active || busy) return;
   deck.track.error = true;
-  toast('Chyba pri prehrávaní: ' + deck.track.title);
+  toast('Playback error: ' + deck.track.title);
   refreshUpNext();
   if (upNext) startTrack(upNext, 'cut');
 }
@@ -487,7 +488,7 @@ function togglePlay() {
     refreshUpNext();
     if (upNext) startTrack(upNext, 'cut');
     else if (view.type === 'pl' && plById(view.id)) playPlaylist(plById(view.id));
-    else toast('Pridaj skladby alebo vyber playlist');
+    else toast('Add tracks or pick a playlist');
     return;
   }
   if (active.el.paused) active.el.play(); else { finishFade(); active.el.pause(); }
@@ -509,7 +510,7 @@ function prev() {
 }
 function playPlaylist(pl, t) {
   const src = plTracks(pl).filter(playable);
-  if (!src.length) { toast('Playlist je prázdny'); return; }
+  if (!src.length) { toast('The playlist is empty'); return; }
   queueSource = pl.id;
   if (!t) t = S.shuffle ? src[Math.random() * src.length | 0] : src[0];
   queue = S.shuffle ? shuffleArr(src.filter(x => x !== t)) : src.slice(src.indexOf(t) + 1);
@@ -517,7 +518,7 @@ function playPlaylist(pl, t) {
   startTrack(t, playing() ? S.fade : 'cut');
 }
 function playNow(t) { queue.unshift(t); startTrack(t, playing() ? S.fade : 'cut'); }
-function enqueue(t) { queue.push(t); refreshUpNext(); toast('Pridané do fronty: ' + t.title); }
+function enqueue(t) { queue.push(t); refreshUpNext(); toast('Added to the queue: ' + t.title); }
 
 // the blend starts at the right moment
 setInterval(() => {
@@ -624,9 +625,9 @@ function measure(buf) {
 // items: [{file, handle?, path}]
 function addItems(items, target) {
   items = items.filter(x => x && x.file && (AUDIO_EXT.test(x.file.name) || (x.file.type || '').startsWith('audio/')));
-  if (!items.length) { toast('Žiadne zvukové súbory'); return; }
+  if (!items.length) { toast('No audio files'); return; }
   let pl = target || (view.type === 'pl' && plById(view.id)) || plById(queueSource) || playlists[0];
-  if (!pl) pl = newPlaylist('Môj playlist');
+  if (!pl) pl = newPlaylist('My playlist');
   const added = [];
   for (const { file, handle, path } of items) {
     const key = (path || file.name) + '|' + file.size;
@@ -639,7 +640,7 @@ function addItems(items, target) {
   savePl(pl);
   if (!queueSource) queueSource = pl.id;
   if (queueSource === pl.id) queue.push(...(S.shuffle ? shuffleArr(added) : added));
-  toast(`Pridané do „${pl.name}“: ${added.length}`);
+  toast(`Added to "${pl.name}": ${added.length}`);
   refreshUpNext(); renderSide(); pump();
 }
 async function walkHandle(dir, prefix, out) {
@@ -666,7 +667,7 @@ async function pickFiles(target) {
   pickMode = 'add'; pickTarget = target || null;
   if (window.showOpenFilePicker) {
     try {
-      const hs = await showOpenFilePicker({ multiple: true, types: [{ description: 'Hudba', accept: { 'audio/*': ['.mp3', '.m4a', '.aac', '.wav', '.flac', '.ogg', '.opus', '.aif', '.aiff', '.webm'] } }] });
+      const hs = await showOpenFilePicker({ multiple: true, types: [{ description: 'Music', accept: { 'audio/*': ['.mp3', '.m4a', '.aac', '.wav', '.flac', '.ogg', '.opus', '.aif', '.aiff', '.webm'] } }] });
       handlePicked(await Promise.all(hs.map(async h => ({ file: await h.getFile(), handle: h, path: h.name }))));
       return;
     } catch (e) { if (e.name === 'AbortError') return; }
@@ -695,7 +696,7 @@ async function ensureAccess(t) {
 async function restoreAccess(list) {
   let ok = 0;
   for (const t of list) if (!t.file && t.handle && await ensureAccess(t)) ok++;
-  toast(ok ? 'Sprístupnené skladby: ' + ok : 'Prístup sa nepodarilo obnoviť, skús Vybrať priečinok s hudbou');
+  toast(ok ? 'Tracks available again: ' + ok : 'Access could not be restored, try Choose music folder');
   refreshUpNext(); pump();
 }
 // match missing tracks by file name and size inside a picked folder
@@ -710,7 +711,7 @@ function relink(items) {
     if (m.handle) { t.handle = m.handle; saveMeta(t); }
     ok++;
   }
-  toast(ok ? 'Nájdené skladby: ' + ok : 'V priečinku som nenašiel chýbajúce skladby');
+  toast(ok ? 'Tracks found: ' + ok : 'The missing tracks are not in that folder');
   refreshUpNext(); pump();
 }
 // permissions granted earlier ("allow on every visit") work without a prompt
@@ -774,7 +775,7 @@ function encoderPool() {
   const free = w => { idle.push(w); if (waiting.length) waiting.shift()(); };
   for (const w of workers) {
     w.onmessage = e => { const j = pending.get(e.data.id); pending.delete(e.data.id); j.res(e.data.bytes); free(w); };
-    w.onerror = e => { e.preventDefault(); const j = pending.get(w.job); if (j) { pending.delete(w.job); j.rej(new Error(e.message || 'kódovanie zlyhalo')); } free(w); };
+    w.onerror = e => { e.preventDefault(); const j = pending.get(w.job); if (j) { pending.delete(w.job); j.rej(new Error(e.message || 'encoding failed')); } free(w); };
   }
   return {
     size: workers.length,
@@ -826,10 +827,10 @@ function estimateParts(ts, min) {
   }
   return n;
 }
-const castiWord = n => n === 1 ? '1 časť' : n >= 2 && n <= 4 ? n + ' časti' : n + ' častí';
+const partsWord = n => n === 1 ? '1 part' : n + ' parts';
 // export options shown in the box above the list
 function openExport(pl) {
-  if (exp && !exp.done && !exp.error && !exp.setup) { toast('Export už beží'); return; }
+  if (exp && !exp.done && !exp.error && !exp.setup) { toast('An export is already running'); return; }
   cleanExport();
   exp = { plId: pl.id, setup: true };
   $('exportBox').replaceChildren();   // always build the options for this playlist
@@ -849,12 +850,12 @@ async function startExport(pl) {
   exportMix(pl, min, dir);
 }
 async function exportMix(pl, min, dir) {
-  if (!window.lamejs) { toast('Chýba súbor lame.min.js vedľa appky'); return; }
+  if (!window.lamejs) { toast('The file lame.min.js is missing next to the app'); return; }
   const all = plTracks(pl).filter(t => !t.error);
   for (const t of all) if (!t.file && t.handle) await ensureAccess(t);
   const list = all.filter(t => t.file);
-  if (!list.length) { toast('V playliste nie sú dostupné skladby'); return; }
-  exp = { plId: pl.id, pct: 0, cancel: false, step: 'Pripravujem…', skipped: all.length - list.length, files: [], dir: dir && dir.name, split: !!min };
+  if (!list.length) { toast('No tracks in the playlist are available'); return; }
+  exp = { plId: pl.id, pct: 0, cancel: false, step: 'Preparing…', skipped: all.length - list.length, files: [], dir: dir && dir.name, split: !!min };
   renderExport();
   const SR = 44100, CH = 1152 * 32, target = min ? min * 60 * SR : Infinity;
   const safe = pl.name.replace(/[\\/:*?"<>|]+/g, '_');
@@ -902,18 +903,18 @@ async function exportMix(pl, min, dir) {
       part = { base, w: null, chunks: [], chain: Promise.resolve(), tracklist: [] };
       if (dir) part.w = await (await dir.getFileHandle(base + '.mp3', { create: true })).createWritable();
       const no = exp.files.length + 1;
-      const tag = id3Tag([['TIT2', min ? `${pl.name}, časť ${no}` : pl.name], ['TALB', pl.name], ['TPE1', 'Prelínač'], ['TRCK', min ? String(no) : '']]);
+      const tag = id3Tag([['TIT2', min ? `${pl.name}, part ${no}` : pl.name], ['TALB', pl.name], ['TPE1', 'Crossfade'], ['TRCK', min ? String(no) : '']]);
       if (part.w) await part.w.write(tag); else part.chunks.push(tag);
       written = 0; cpos = 0; pre = 0; fill = 0;
     };
     const finishPart = async () => {
       await flush();
       await dispatch(true);
-      exp.step = 'Dokončujem kódovanie…'; renderExport();
+      exp.step = 'Finishing the encoding…'; renderExport();
       const P = part; part = null;
       await P.chain;
-      const head = min ? `${pl.name}, časť ${exp.files.length + 1}` : pl.name;
-      // BOM and Windows line ends, so Notepad, Chrome and other apps read the diacritics right
+      const head = min ? `${pl.name}, part ${exp.files.length + 1}` : pl.name;
+      // BOM and Windows line ends, so Notepad, Chrome and other apps read accented names right
       const txt = '\uFEFF' + `${head}\r\n\r\n` + P.tracklist.map(([s, t]) => `${fmt(s / SR)}  ${label(t)}`).join('\r\n') + '\r\n';
       const f = { name: P.base, len: written / SR, tracks: P.tracklist.length };
       if (P.w) {
@@ -950,12 +951,12 @@ async function exportMix(pl, min, dir) {
       const l = buf.getChannelData(0), r = buf.numberOfChannels > 1 ? buf.getChannelData(1) : l;
       return { t, l, r, len: buf.length, pos: Math.floor(p.start * SR), p, g: S.norm && t.gain ? t.gain : 1, hl: new HP(), hr: new HP() };
     };
-    const cores = pool.size ? `, kóduje ${pool.size} ${pool.size < 5 ? 'jadrá' : 'jadier'}` : '';
+    const cores = pool.size ? `, encoding on ${pool.size} cores` : '';
     let prev = null, prevFade = 0;
     let nextP = load(list[0]);   // the next track decodes while this one is mixed
     for (let i = 0; i < list.length; i++) {
-      const partNo = min ? `Časť ${exp.files.length + 1}, s` : 'S';
-      exp.step = `${partNo}kladba ${i + 1} z ${list.length}: ${list[i].title}${cores}`; renderExport();
+      const partNo = min ? `Part ${exp.files.length + 1}, t` : 'T';
+      exp.step = `${partNo}rack ${i + 1} of ${list.length}: ${list[i].title}${cores}`; renderExport();
       const cur = await nextP;
       nextP = i + 1 < list.length ? load(list[i + 1]) : null;
       if (!cur) { exp.skipped++; continue; }
@@ -1001,7 +1002,7 @@ async function exportMix(pl, min, dir) {
     }
     // the tracks after this one could not be read: let it play out to its real end
     if (prev) await playOut(prev);
-    if (!part) throw new Error('žiadnu skladbu z playlistu sa nepodarilo načítať. Skús „Vybrať priečinok s hudbou“.');
+    if (!part) throw new Error('none of the tracks in the playlist could be read. Try "Choose music folder".');
     await finishPart();
     exp.done = true; exp.pct = 1;
     renderExport();
@@ -1010,8 +1011,8 @@ async function exportMix(pl, min, dir) {
       try { await part.w.abort(); } catch {}
       try { await dir.removeEntry(part.base + '.mp3'); } catch {}
     }
-    if (e.message === 'cancel') { exp = null; toast('Export zrušený'); }
-    else { exp.error = 'Export zlyhal: ' + (e.message || e); console.error(e); }
+    if (e.message === 'cancel') { exp = null; toast('Export cancelled'); }
+    else { exp.error = 'Export failed: ' + (e.message || e); console.error(e); }
     renderExport();
   } finally {
     if (pool) pool.close();
@@ -1026,15 +1027,15 @@ function renderExport() {
     if (!box.querySelector('.expset')) {
       const pl = plById(exp.plId), ts = plTracks(pl).filter(t => !t.error);
       box.innerHTML = `<div class="expset">
-        <label><input type="radio" name="expMode" value="one"> Jeden súbor</label>
-        <label><input type="radio" name="expMode" value="split"> Súbory po <input type="number" id="expMin" min="5" max="600" step="5"> min</label>
+        <label><input type="radio" name="expMode" value="one"> One file</label>
+        <label><input type="radio" name="expMode" value="split"> Files of <input type="number" id="expMin" min="5" max="600" step="5"> min</label>
         <span class="hint" id="expHint"></span>
-        <button class="btn primary" id="expGo">Exportovať</button><button class="btn" id="expNo">Zrušiť</button></div>`;
+        <button class="btn primary" id="expGo">Export</button><button class="btn" id="expNo">Cancel</button></div>`;
       const hint = () => {
         const n = estimateParts(ts, S.expSplit ? S.expMin : 0);
-        $('expHint').textContent = `Mix bude mať asi ${fmt(mixEstimate(ts))}` + (S.expSplit
-          ? `, to je ${castiWord(n)}. Delí sa vždy medzi skladbami a každá časť je samostatný mix.`
-          + (window.showDirectoryPicker ? ' Súbory sa uložia do priečinka, ktorý vyberieš.' : '')
+        $('expHint').textContent = `The mix will be about ${fmt(mixEstimate(ts))} long` + (S.expSplit
+          ? `, that is ${partsWord(n)}. It is always split between tracks and every part is a mix of its own.`
+          + (window.showDirectoryPicker ? ' The files are saved to a folder you choose.' : '')
           : '.');
       };
       S.expMin = S.expMin || 60;
@@ -1050,24 +1051,24 @@ function renderExport() {
   }
   if (exp.done) {
     const total = exp.files.reduce((s, f) => s + f.len, 0);
-    const skip = exp.skipped ? `, vynechané nedostupné skladby: ${exp.skipped}` : '';
+    const skip = exp.skipped ? `, unavailable tracks skipped: ${exp.skipped}` : '';
     if (exp.dir) {
-      box.innerHTML = `<span>Hotovo: ${castiWord(exp.files.length)}, spolu ${fmt(total)}${skip}. Súbory sú v priečinku <b>${esc(exp.dir)}</b>.</span>`;
+      box.innerHTML = `<span>Done: ${partsWord(exp.files.length)}, ${fmt(total)} in total${skip}. The files are in the folder <b>${esc(exp.dir)}</b>.</span>`;
     } else if (exp.files.length === 1) {
       const f = exp.files[0];
-      box.innerHTML = `<span>Mix je hotový, dĺžka ${fmt(f.len)}${skip}.</span>
-        <a href="${f.url}" download="${esc(f.name)}.mp3">Stiahnuť MP3</a><a href="${f.txtUrl}" download="${esc(f.name)} - tracklist.txt">Stiahnuť tracklist</a>`;
+      box.innerHTML = `<span>The mix is ready, ${fmt(f.len)} long${skip}.</span>
+        <a href="${f.url}" download="${esc(f.name)}.mp3">Download MP3</a><a href="${f.txtUrl}" download="${esc(f.name)} - tracklist.txt">Download tracklist</a>`;
     } else {
-      box.innerHTML = `<span>Hotovo: ${castiWord(exp.files.length)}, spolu ${fmt(total)}${skip}.</span>` + exp.files.map((f, i) =>
+      box.innerHTML = `<span>Done: ${partsWord(exp.files.length)}, ${fmt(total)} in total${skip}.</span>` + exp.files.map((f, i) =>
         `<span class="expfile">${i + 1}. ${fmt(f.len)} <a href="${f.url}" download="${esc(f.name)}.mp3">MP3</a> <a href="${f.txtUrl}" download="${esc(f.name)} - tracklist.txt">tracklist</a></span>`).join('');
     }
     return;
   }
   if (!box.querySelector('.meter')) {
-    box.innerHTML = '<span class="step"></span><div class="meter"><div></div></div><button class="btn" id="expCancel">Zrušiť</button>';
+    box.innerHTML = '<span class="step"></span><div class="meter"><div></div></div><button class="btn" id="expCancel">Cancel</button>';
     $('expCancel').onclick = () => { if (exp) exp.cancel = true; };
   }
-  box.querySelector('.step').textContent = 'Exportujem mix. ' + exp.step;
+  box.querySelector('.step').textContent = 'Exporting the mix. ' + exp.step;
   box.querySelector('.meter > div').style.width = Math.round(exp.pct * 100) + '%';
 }
 
@@ -1092,9 +1093,9 @@ function renderSide() {
     const sel = view.type === v.type && view.id === v.id;
     return `<button class="nav${sel ? ' sel' : ''}" data-view='${esc(JSON.stringify(v))}'${plId ? ` data-pl="${plId}"` : ''}>${icon}<span class="name">${esc(name)}</span><span class="cnt">${cnt}</span></button>`;
   };
-  let h = nav({ type: 'queue' }, ICON.queue, 'Fronta', queue.length + (current ? 1 : 0) || '');
-  h += nav({ type: 'history' }, ICON.clock, 'História', '');
-  h += '<div class="side-h"><span>Playlisty</span><button id="newPl" title="Nový playlist">+</button></div>';
+  let h = nav({ type: 'queue' }, ICON.queue, 'Queue', queue.length + (current ? 1 : 0) || '');
+  h += nav({ type: 'history' }, ICON.clock, 'History', '');
+  h += '<div class="side-h"><span>Playlists</span><button id="newPl" title="New playlist">+</button></div>';
   for (const pl of playlists) h += nav({ type: 'pl', id: pl.id }, queueSource === pl.id && playing() ? ICON.live : ICON.note, pl.name, pl.keys.length, pl.id);
   box.innerHTML = h;
   box.querySelectorAll('[data-view]').forEach(b => (b.onclick = () => setView(JSON.parse(b.dataset.view))));
@@ -1107,25 +1108,25 @@ function renderHead() {
   const pl = view.type === 'pl' ? plById(view.id) : null;
   if (view.type === 'pl' && !pl) { view = { type: 'queue' }; }
   if (pl) {
-    const inp = document.createElement('input'); inp.className = 'vtitle'; inp.value = pl.name; inp.title = 'Klikni a premenuj';
+    const inp = document.createElement('input'); inp.className = 'vtitle'; inp.value = pl.name; inp.title = 'Click to rename';
     inp.onchange = () => { pl.name = inp.value.trim() || pl.name; inp.value = pl.name; savePl(pl); renderSide(); };
     inp.onkeydown = e => { if (e.key === 'Enter') inp.blur(); };
     h.append(inp);
-    btn('Prehrať', () => playPlaylist(pl), 'primary');
-    btn('Pridať skladby', () => pickFiles(pl));
-    btn('Pridať priečinok', () => pickFolder('add', pl));
-    btn('Exportovať mix do MP3', () => openExport(pl)).title = 'Celý playlist v tomto poradí s prelínaním, ako jeden súbor alebo rozdelený na časti';
-    btn('Zmazať', () => deletePlaylist(pl));
+    btn('Play', () => playPlaylist(pl), 'primary');
+    btn('Add tracks', () => pickFiles(pl));
+    btn('Add folder', () => pickFolder('add', pl));
+    btn('Export mix to MP3', () => openExport(pl)).title = 'The whole playlist in this order with crossfades, as one file or split into parts';
+    btn('Delete', () => deletePlaylist(pl));
   } else {
-    const t = document.createElement('h2'); t.className = 'vtitle'; t.textContent = view.type === 'history' ? 'História' : 'Fronta'; h.append(t);
-    if (view.type === 'history') btn('Vymazať históriu', () => { if (confirm('Vymazať celú históriu prehrávania?')) { hist = []; saveHist(); render(); } });
+    const t = document.createElement('h2'); t.className = 'vtitle'; t.textContent = view.type === 'history' ? 'History' : 'Queue'; h.append(t);
+    if (view.type === 'history') btn('Clear history', () => { if (confirm('Clear the whole play history?')) { hist = []; saveHist(); render(); } });
     else {
-      btn('Pridať skladby', () => pickFiles());
-      btn('Pridať priečinok', () => pickFolder('add'));
-      btn('Vyčistiť frontu', () => { queue = []; queueSource = null; refreshUpNext(); renderSide(); });
+      btn('Add tracks', () => pickFiles());
+      btn('Add folder', () => pickFolder('add'));
+      btn('Clear queue', () => { queue = []; queueSource = null; refreshUpNext(); renderSide(); });
     }
   }
-  const s = document.createElement('input'); s.type = 'search'; s.className = 'search'; s.placeholder = 'Hľadať'; s.value = query;
+  const s = document.createElement('input'); s.type = 'search'; s.className = 'search'; s.placeholder = 'Search'; s.value = query;
   s.oninput = () => { query = s.value.trim().toLowerCase(); render(); };
   h.append(s);
   const sub = document.createElement('div'); sub.className = 'vsub'; sub.id = 'vsub'; h.append(sub);
@@ -1140,12 +1141,12 @@ function row(t, o) {
   r.className = 'row' + (o.cls ? ' ' + o.cls : '') + (playable(t) || (t === current) ? '' : ' dim');
   let info = o.info;
   if (info == null) {
-    if (t.error) info = 'nedá sa prehrať';
-    else if (!t.file && !t.analyzed) info = 'treba sprístupniť';
-    else if (!t.analyzed) info = 'analyzujem…';
-    else if (!t.noAnalysis) { const p = points(t); info = (p.start > 0.3 ? 'ticho ' + p.start.toFixed(1) + ' s, ' : '') + 'prelína od ' + fmt(p.mixAt); }
+    if (t.error) info = 'cannot play';
+    else if (!t.file && !t.analyzed) info = 'needs access';
+    else if (!t.analyzed) info = 'analyzing…';
+    else if (!t.noAnalysis) { const p = points(t); info = (p.start > 0.3 ? 'silence ' + p.start.toFixed(1) + ' s, ' : '') + 'fades from ' + fmt(p.mixAt); }
     else info = '';
-    if (!t.file && t.analyzed && !t.error) info = 'treba sprístupniť';
+    if (!t.file && t.analyzed && !t.error) info = 'needs access';
   }
   r.innerHTML = `<span class="n"></span><span class="t"></span><span class="info"></span><span class="d">${t.dur ? fmt(t.dur) : ''}</span><span class="acts"></span>`;
   r.querySelector('.n').textContent = o.num;
@@ -1186,21 +1187,21 @@ function render() {
   if (view.type === 'pl' && plById(view.id)) {
     const pl = plById(view.id), ts = plTracks(pl);
     const total = ts.reduce((s, t) => s + (t.dur || 0), 0);
-    sub = `${skladieb(ts.length)}${total ? ', ' + fmt(total) : ''}` + (queueSource === pl.id ? ', hrá sa z neho' : '');
+    sub = `${tracksWord(ts.length)}${total ? ', ' + fmt(total) : ''}` + (queueSource === pl.id ? ', playing from it' : '');
     missing = ts.filter(t => !t.file && !t.error);
-    if (!ts.length) empty('<b>Playlist je prázdny</b>Pretiahni sem skladby alebo celý priečinok, prípadne použi tlačidlá hore.');
+    if (!ts.length) empty('<b>The playlist is empty</b>Drag tracks or a whole folder here, or use the buttons above.');
     ts.forEach((t, i) => {
       if (!matches(t)) return;
       frag.append(row(t, {
         num: t === current ? '▶' : i + 1, cls: t === current ? 'cur' : '',
         onDbl: () => playPlaylist(pl, t),
-        acts: [['+', 'Pridať na koniec fronty', () => enqueue(t)], ['×', 'Odstrániť z playlistu', () => { pl.keys.splice(i, 1); savePl(pl); render(); }, 'rm']],
+        acts: [['+', 'Add to the end of the queue', () => enqueue(t)], ['×', 'Remove from playlist', () => { pl.keys.splice(i, 1); savePl(pl); render(); }, 'rm']],
         drag: { arr: pl.keys, from: i, done: () => { savePl(pl); render(); } },
       }));
     });
   } else if (view.type === 'history') {
-    sub = hist.length ? `Prehrané skladby: ${hist.length}` : '';
-    if (!hist.length) empty('<b>Zatiaľ sa nič neprehralo</b>Každá skladba, ktorá začne hrať, sa sem zapíše aj s časom.');
+    sub = hist.length ? `Tracks played: ${hist.length}` : '';
+    if (!hist.length) empty('<b>Nothing played yet</b>Every track that starts playing is listed here with its time.');
     let day = '';
     for (const h of hist.slice(0, 600)) {
       const t = lib.get(h.key) || { key: h.key, title: h.title, artist: h.artist, name: h.title, error: true };
@@ -1208,15 +1209,15 @@ function render() {
       const d = new Date(h.at), dl = dayLabel(d);
       if (dl !== day) { day = dl; const e = document.createElement('div'); e.className = 'day'; e.textContent = dl; frag.append(e); }
       frag.append(row(t, {
-        num: d.toLocaleTimeString('sk-SK', { hour: '2-digit', minute: '2-digit' }), info: '',
+        num: d.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }), info: '',
         onDbl: lib.has(h.key) ? () => playNow(t) : null,
-        acts: lib.has(h.key) ? [['+', 'Pridať na koniec fronty', () => enqueue(t)]] : [],
+        acts: lib.has(h.key) ? [['+', 'Add to the end of the queue', () => enqueue(t)]] : [],
       }));
     }
   } else {
     const src = plById(queueSource);
     const rest = queue.reduce((s, t) => s + (t.dur || 0), 0);
-    sub = (src ? `Hrá z playlistu „${src.name}“` : 'Skladby, ktoré prídu na rad') + (queue.length ? `, ďalej ${skladieb(queue.length)}${rest ? ', ' + fmt(rest) : ''}` : '');
+    sub = (src ? `Playing from playlist "${src.name}"` : 'Tracks coming up') + (queue.length ? `, ${tracksWord(queue.length)} to go${rest ? ', ' + fmt(rest) : ''}` : '');
     missing = queue.filter(t => !t.file && !t.error);
     if (current && matches(current)) frag.append(row(current, { num: '▶', cls: 'cur' }));
     queue.forEach((t, i) => {
@@ -1224,13 +1225,13 @@ function render() {
       frag.append(row(t, {
         num: i + 1,
         onDbl: () => startTrack(t, playing() ? S.fade : 'cut'),
-        acts: [['×', 'Vyhodiť z fronty', () => { queue.splice(i, 1); refreshUpNext(); }, 'rm']],
+        acts: [['×', 'Remove from queue', () => { queue.splice(i, 1); refreshUpNext(); }, 'rm']],
         drag: { arr: queue, from: i, done: () => refreshUpNext() },
       }));
     });
     if (!current && !queue.length) {
-      if (!playlists.length) empty('<b>Pretiahni sem skladby alebo celý priečinok</b>alebo klikni a vyber súbory. Každú skladbu si prehrávač zanalyzuje: kde začína hudba, kedy sa začne stišovať a kde naozaj končí.', () => pickFiles());
-      else empty('<b>Fronta je prázdna</b>Vyber playlist vľavo a stlač Prehrať, alebo sem pretiahni skladby.');
+      if (!playlists.length) empty('<b>Drag tracks or a whole folder here</b>or click to choose files. The player analyzes every track: where the music starts, when it starts to fade and where it really ends.', () => pickFiles());
+      else empty('<b>The queue is empty</b>Pick a playlist on the left and press Play, or drag tracks here.');
     }
   }
   list.replaceChildren(frag);
@@ -1239,12 +1240,12 @@ function render() {
   const nb = $('notice');
   if (missing.length) {
     nb.hidden = false;
-    nb.innerHTML = `<span>Po znovuotvorení appky treba sprístupniť: ${skladieb(missing.length)}.</span>`;
-    if (missing.some(t => t.handle)) { const b = document.createElement('button'); b.className = 'btn'; b.textContent = 'Povoliť prístup'; b.onclick = () => restoreAccess(missing); nb.append(b); }
-    const b2 = document.createElement('button'); b2.className = 'btn'; b2.textContent = 'Vybrať priečinok s hudbou'; b2.onclick = () => pickFolder('relink'); nb.append(b2);
+    nb.innerHTML = `<span>After reopening the app, these need access again: ${tracksWord(missing.length)}.</span>`;
+    if (missing.some(t => t.handle)) { const b = document.createElement('button'); b.className = 'btn'; b.textContent = 'Allow access'; b.onclick = () => restoreAccess(missing); nb.append(b); }
+    const b2 = document.createElement('button'); b2.className = 'btn'; b2.textContent = 'Choose music folder'; b2.onclick = () => pickFolder('relink'); nb.append(b2);
   } else nb.hidden = true;
 
-  $('nowTitle').textContent = current ? current.title : 'Zatiaľ nič nehrá';
+  $('nowTitle').textContent = current ? current.title : 'Nothing playing yet';
   $('nowArtist').textContent = current && current.artist ? current.artist : ' ';
   $('shuffle').classList.toggle('on', S.shuffle);
   $('repeat').classList.toggle('on', S.repeat);
@@ -1253,9 +1254,9 @@ function render() {
 function dayLabel(d) {
   const a = new Date(); a.setHours(0, 0, 0, 0);
   const diff = Math.round((a - new Date(d.getFullYear(), d.getMonth(), d.getDate())) / 864e5);
-  if (diff === 0) return 'Dnes';
-  if (diff === 1) return 'Včera';
-  return d.toLocaleDateString('sk-SK', { weekday: 'long', day: 'numeric', month: 'long' });
+  if (diff === 0) return 'Today';
+  if (diff === 1) return 'Yesterday';
+  return d.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' });
 }
 
 // per frame: progress, "next" line, visualizer
@@ -1280,9 +1281,9 @@ function frame() {
   if (fadeInfo && ctx) {
     const k = Math.min(1, (ctx.currentTime - fadeInfo.start) / fadeInfo.dur);
     nx.className = 'next fading';
-    nx.textContent = `Prelínam z „${fadeInfo.from.track ? fadeInfo.from.track.title : ''}“, hotovo ${Math.round(k * 100)} %`;
+    nx.textContent = `Crossfading from "${fadeInfo.from.track ? fadeInfo.from.track.title : ''}", ${Math.round(k * 100)} % done`;
   } else if (upNext) {
-    nx.className = 'next'; nx.innerHTML = 'Ďalej: <b></b>'; nx.querySelector('b').textContent = label(upNext);
+    nx.className = 'next'; nx.innerHTML = 'Next: <b></b>'; nx.querySelector('b').textContent = label(upNext);
   } else { nx.className = 'next'; nx.innerHTML = '&nbsp;'; }
 
   const w = viz.clientWidth, h = viz.clientHeight;
@@ -1399,7 +1400,7 @@ async function init() {
     hist = (await dbGet('kv', 'history')) || [];
     const q = await dbGet('kv', 'queue');
     if (q) { queueSource = plById(q.source) ? q.source : null; queue = (q.keys || []).map(k => lib.get(k)).filter(Boolean); }
-  } catch (e) { console.warn('Úložisko nie je dostupné', e); }
+  } catch (e) { console.warn('Storage is not available', e); }
   renderHead(); refreshUpNext(); render();
   silentRestore();
 }
