@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.2.2 – 2026-12-15
+
+### Changed
+- The browser no longer offers to translate the app or translates it on its own.
+
 ## 2.2.1 – 2026-12-15
 
 ### Fixed
