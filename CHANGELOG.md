@@ -1,5 +1,18 @@
 # Changelog
 
+## 2.1.0 – 2026-12-15
+
+### Added
+- Beatmatching. The player detects the tempo, beats and bars of every track. During a transition it brings the next track to the tempo of the one playing, starts it on a bar exactly on a bar of the one playing, and blends over whole bars. After the blend the tempo slides back to the track's own over 16 bars. The pitch stays the same.
+- Vocals do not overlap. For every bar the player estimates how much is going on in the vocal range. It moves the blend to bars where at most one of the two tracks has vocals, for example the drum intro of an extended mix over the outro of the previous track.
+- Key detection, shown in the Camelot notation, for example 8A.
+- Two new switches: Beatmatch, and Mind the key. With Mind the key on, shuffle picks a next track in a key that fits, and two clashing keys get only a one-bar blend. With it off, keys are ignored.
+- Each track in the list shows its tempo and key. The line with the next track shows whether it will be beatmatched and how much its tempo changes.
+- The MP3 export mixes with beatmatching too.
+
+### Changed
+- Tracks analyzed by an older version are analyzed again, so they get their tempo and key.
+
 ## 2.0.0 – 2026-12-15
 
 ### Changed

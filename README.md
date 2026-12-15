@@ -18,6 +18,8 @@ chrome.exe --app="file:///<path to the folder>/index.html"
 - Skips silence at the start and long fade-outs at the end of a track.
 - Bass swap during the crossfade.
 - Evens out loudness between tracks.
+- Beatmatching: matches the tempo, lines up beats and bars, and places the blend so the vocals of two tracks do not overlap.
+- Key detection (Camelot). With Mind the key on, shuffle prefers a next track in a key that fits, and clashing keys get only a short blend.
 - Exports a playlist to MP3 with a tracklist: as one file, or split into parts, for example one hour each. It is always split between tracks and every part is a mix of its own. The parts are saved to a folder you choose.
 
 After the app is reopened, the tracks need access again, or you choose the music folder, because the browser does not remember the files by itself.

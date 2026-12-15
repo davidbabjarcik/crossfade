@@ -90,7 +90,7 @@
   .expfile { font-variant-numeric: tabular-nums; }
 
   .list { flex: 1; overflow: auto; padding-bottom: 20px; min-height: 120px; }
-  .row { display: grid; grid-template-columns: 40px 1fr 160px 54px 58px; align-items: center; gap: 8px; padding: 7px 6px; border-radius: 7px; cursor: default; }
+  .row { display: grid; grid-template-columns: 40px 1fr 240px 54px 58px; align-items: center; gap: 8px; padding: 7px 6px; border-radius: 7px; cursor: default; }
   .row:hover { background: #171a1d; }
   .row .n { color: var(--muted); text-align: right; font-variant-numeric: tabular-nums; font-size: 12px; }
   .row .t { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -190,6 +190,10 @@
       <input type="checkbox" id="bassSwap"> Bass swap during crossfade</label>
     <label title="Turns louder tracks down and quieter ones up">
       <input type="checkbox" id="norm"> Even out loudness</label>
+    <label title="Brings the next track to the tempo of the one playing and lines up their beats and bars. Picks the moment of the blend so that the vocals of two tracks do not run over each other.">
+      <input type="checkbox" id="beat"> Beatmatch</label>
+    <label title="On: when shuffling, the next track is one in a key that fits, and two clashing keys get only a short blend. Off: keys are ignored.">
+      <input type="checkbox" id="keyAware"> Mind the key</label>
   </section>
 
   <section class="vhead" id="vhead"></section>
@@ -198,7 +202,7 @@
   <section class="list" id="list"></section>
   <footer class="credits">
     <span>Made by DejvoLD © 2026</span>
-    <span>Crossfade v2.0.0</span>
+    <span>Crossfade v2.1.0</span>
     <nav>
       <a href="https://www.instagram.com/david.babjarcik/" target="_blank" rel="noreferrer" title="Instagram" aria-label="Instagram"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.25" cy="6.75" r=".9" fill="currentColor" stroke="none"/></svg></a>
       <a href="https://discord.com/users/521259942204932096" target="_blank" rel="noreferrer" title="Discord" aria-label="Discord"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M20.317 4.3698a19.7913 19.7913 0 00-4.8851-1.5152.0741.0741 0 00-.0785.0371c-.211.3753-.4447.8648-.6083 1.2495-1.8447-.2762-3.68-.2762-5.4868 0-.1636-.3933-.4058-.8742-.6177-1.2495a.077.077 0 00-.0785-.037 19.7363 19.7363 0 00-4.8852 1.515.0699.0699 0 00-.0321.0277C.5334 9.0458-.319 13.5799.0992 18.0578a.0824.0824 0 00.0312.0561c2.0528 1.5076 4.0413 2.4228 5.9929 3.0294a.0777.0777 0 00.0842-.0276c.4616-.6304.8731-1.2952 1.226-1.9942a.076.076 0 00-.0416-.1057c-.6528-.2476-1.2743-.5495-1.8722-.8923a.077.077 0 01-.0076-.1277c.1258-.0943.2517-.1923.3718-.2914a.0743.0743 0 01.0776-.0105c3.9278 1.7933 8.18 1.7933 12.0614 0a.0739.0739 0 01.0785.0095c.1202.099.246.1981.3728.2924a.077.077 0 01-.0066.1276 12.2986 12.2986 0 01-1.873.8914.0766.0766 0 00-.0407.1067c.3604.698.7719 1.3628 1.225 1.9932a.076.076 0 00.0842.0286c1.961-.6067 3.9495-1.5219 6.0023-3.0294a.077.077 0 00.0313-.0552c.5004-5.177-.8382-9.6739-3.5485-13.6604a.061.061 0 00-.0312-.0286zM8.02 15.3312c-1.1825 0-2.1569-1.0857-2.1569-2.419 0-1.3332.9555-2.4189 2.157-2.4189 1.2108 0 2.1757 1.0952 2.1568 2.419 0 1.3332-.9555 2.4189-2.1569 2.4189zm7.9748 0c-1.1825 0-2.1569-1.0857-2.1569-2.419 0-1.3332.9554-2.4189 2.1569-2.4189 1.2108 0 2.1757 1.0952 2.1568 2.419 0 1.3332-.946 2.4189-2.1568 2.4189Z"/></svg></a>
@@ -217,7 +221,7 @@
 <script>
 'use strict';
 // ================= basics =================
-const S = Object.assign({ fade: 8, smart: true, norm: true, bassSwap: true, shuffle: false, repeat: true, vol: 0.85 },
+const S = Object.assign({ fade: 8, smart: true, norm: true, bassSwap: true, beat: true, keyAware: true, shuffle: false, repeat: true, vol: 0.85 },
   (() => { try { return JSON.parse(localStorage.getItem('prelinac.settings')) || {}; } catch { return {}; } })());
 const saveS = () => localStorage.setItem('prelinac.settings', JSON.stringify(S));
 const $ = id => document.getElementById(id);
@@ -286,12 +290,12 @@ function parseName(name) {
 }
 function makeTrack(m) {
   const t = { id: nextId++, key: m.key, name: m.name, path: m.path, size: m.size, handle: m.handle || null, file: null, ...parseName(m.name) };
-  if (m.an) { Object.assign(t, m.an); t.analyzed = true; }
+  if (m.an && m.an.anV === AN_V) { Object.assign(t, m.an); t.analyzed = true; }
   lib.set(t.key, t);
   return t;
 }
 function saveMeta(t) {
-  const an = t.analyzed && !t.noAnalysis ? { dur: t.dur, start: t.start, end: t.end, fullEnd: t.fullEnd, gain: t.gain, loud: t.loud } : null;
+  const an = t.analyzed && !t.noAnalysis ? { dur: t.dur, start: t.start, end: t.end, fullEnd: t.fullEnd, gain: t.gain, loud: t.loud, anV: t.anV, bpm: t.bpm, beat0: t.beat0, bar0: t.bar0, phrase0: t.phrase0, bars: t.bars, tone: t.tone } : null;
   dbPut('files', { key: t.key, name: t.name, path: t.path, size: t.size, handle: t.handle || undefined, an });
 }
 const playable = t => !!t && !t.error && !t.blocked && !!(t.file || t.handle);
@@ -354,7 +358,7 @@ class Deck {
     this.el.addEventListener('ended', () => onEnded(this));
     this.el.addEventListener('error', () => onDeckError(this));
   }
-  load(t) { this.clear(); this.track = t; this.url = URL.createObjectURL(t.file); this.el.src = this.url; this.applyNorm(true); }
+  load(t) { this.clear(); this.track = t; this.url = URL.createObjectURL(t.file); this.el.src = this.url; this.el.preservesPitch = true; this.el.playbackRate = 1; this.applyNorm(true); }
   applyNorm(instant) {
     if (!this.track) return;
     const g = S.norm && this.track.gain ? this.track.gain : 1;
@@ -371,8 +375,8 @@ class Deck {
 }
 
 // Equal-power crossfade; optional bass swap (outgoing loses bass first, incoming gets it later).
-function crossfade(inc, out, dur) {
-  const n = ctx.currentTime, N = 128, from = out.fadeG.gain.value;
+function crossfade(inc, out, dur, delay = 0) {
+  const n = ctx.currentTime + delay, N = 128, from = out.fadeG.gain.value;
   const cin = new Float32Array(N), cout = new Float32Array(N);
   for (let i = 0; i < N; i++) { const x = i / (N - 1); cin[i] = Math.sin(x * Math.PI / 2); cout[i] = from * Math.cos(x * Math.PI / 2); }
   for (const [p, c] of [[inc.fadeG.gain, cin], [out.fadeG.gain, cout]]) {
@@ -386,9 +390,10 @@ function crossfade(inc, out, dur) {
   }
   clearTimeout(out.timer);
   fadeInfo = { from: out, start: n, dur };
-  out.timer = setTimeout(() => { if (out !== active) out.clear(); if (fadeInfo && fadeInfo.from === out) fadeInfo = null; }, dur * 1000 + 150);
+  out.timer = setTimeout(() => { if (out !== active) out.clear(); if (fadeInfo && fadeInfo.from === out) fadeInfo = null; }, (delay + dur) * 1000 + 150);
 }
 function finishFade() {
+  if (lock) { lock.inc.el.playbackRate = 1; lock = null; }
   if (!fadeInfo) return;
   fadeInfo.from.clear();
   setParam(active.fadeG.gain, 1); setParam(active.hp.frequency, 10);
@@ -411,7 +416,62 @@ function points(t, dur) {
   const fade = Math.min(S.fade, Math.max(0, (end - start) * 0.4));
   let mixAt = Math.min(fullEnd, end - fade);
   mixAt = Math.max(mixAt, end - fade - 20, start + 1);
-  return { start, end, mixAt, fade, dur };
+  return { start, end, fullEnd, mixAt, fade, dur };
+}
+
+// ================= planning a transition =================
+// With beatmatching, the next track is played at the tempo of this one (rate), it comes in on a bar of its own
+// (inStart) exactly on a bar of this one (mixAt), and the overlap is a whole number of bars. Of the possible bars,
+// it takes the one closest to where a plain crossfade would start, unless vocals of both tracks would overlap there.
+const hasBeat = t => !!t && t.bpm > 0 && t.anV === AN_V && !t.noAnalysis;
+const busyAt = (t, sec) => { const i = Math.floor((sec - t.bar0) / (240 / t.bpm)); return !!t.bars && i >= 0 && i < t.bars.length && +t.bars[i] >= 4; };
+const planCache = new Map();
+function mixPlan(a, b) {
+  const pA = points(a), pB = b ? points(b) : null;
+  const plain = { beat: false, a, b, mixAt: pA.mixAt, inStart: pB ? pB.start : 0, fade: pA.fade, rate: 1 };
+  if (!b || !S.beat || !S.fade || !hasBeat(a) || !hasBeat(b)) return plain;
+  const ck = [a.id, b.id, S.fade, S.smart, S.keyAware].join('|');
+  if (planCache.has(ck)) return planCache.get(ck);
+  if (planCache.size > 300) planCache.clear();
+  // tempo: b may count in half or double time against a
+  let rate = 0, m = 1;
+  for (const k of [1, 2, 0.5]) { const x = a.bpm / (b.bpm * k); if (!rate || Math.abs(x - 1) < Math.abs(rate - 1)) { rate = x; m = k; } }
+  const clash = S.keyAware && !keysFit(a.tone, b.tone);
+  let res = Object.assign({}, plain, { tooFar: Math.abs(rate - 1) > 0.08, clash });
+  if (!res.tooFar) {
+    const beatA = 60 / a.bpm, barA = 4 * beatA, barB = 240 / b.bpm;
+    const nbars = clash ? 1 : Math.max(2, Math.round(S.fade / barA));
+    const fade = nbars * barA;
+    const inStart = b.bar0 + Math.max(0, Math.ceil((pB.start - b.bar0 - 0.02) / barB)) * barB;
+    const lo = Math.max(pA.start + (pA.end - pA.start) * 0.4, pA.fullEnd - 32 * barA), hi = pA.end - fade;
+    let best = null;
+    for (let k = Math.ceil((lo - a.bar0) / barA); a.bar0 + k * barA <= hi; k++) {
+      const x = a.bar0 + k * barA;
+      let both = 0;
+      for (let j = 0; j < nbars; j++) if (busyAt(a, x + j * barA + barA / 2) && busyAt(b, inStart + (j + 0.5) * barA * rate)) both++;
+      const phrase = Math.abs(((x - a.phrase0) / barA) % 4) < 0.01 ? 0 : 0.5;
+      const cost = both * 3 + Math.abs(x - pA.mixAt) / (8 * barA) + phrase;
+      if (!best || cost < best.cost) best = { cost, x, both };
+    }
+    if (best) res = Object.assign(res, { beat: true, mixAt: best.x, inStart, fade, rate, m, vocals: best.both });
+  }
+  planCache.set(ck, res);
+  return res;
+}
+const planNow = () => active && active.track && upNext ? mixPlan(active.track, upNext) : null;
+// when shuffling with Mind the key on, the next track is the best fit among the next few
+function pickByKey() {
+  const cur = current, idx = [];
+  for (let i = 0; i < queue.length && idx.length < 8; i++) if (playable(queue[i])) idx.push(i);
+  if (idx.length < 2) return;
+  const score = (t, n) => {
+    if (!hasBeat(t)) return 2 + n * 0.1;
+    let r = 9; for (const k of [1, 2, 0.5]) r = Math.min(r, Math.abs(cur.bpm / (t.bpm * k) - 1));
+    return (keysFit(cur.tone, t.tone) ? 0 : 2) + (r > 0.08 ? 1 : r * 5) + n * 0.1;
+  };
+  let bi = idx[0], bs = score(queue[bi], 0);
+  idx.forEach((i, n) => { const v = score(queue[i], n); if (v < bs) { bs = v; bi = i; } });
+  if (bi !== idx[0]) queue.unshift(...queue.splice(bi, 1));
 }
 
 // ================= transport =================
@@ -439,19 +499,34 @@ async function startTrack(t, mode) {
     catch { if (my === gen) { t.error = true; inc.clear(); skip('Cannot play: ' + t.title); } return; }
     if (my !== gen) return;
 
-    inc.el.currentTime = points(t, inc.el.duration).start;
+    // a beatmatched blend: the next track starts silent, early enough to be at its bar when this one reaches its own
+    const plan = mode && typeof mode === 'object' && mode.beat && out && !out.el.paused && out.track === mode.a ? mode : null;
+    let startAt = points(t, inc.el.duration).start, delay = 0;
+    if (plan) {
+      inc.el.playbackRate = plan.rate;
+      let ahead = (plan.mixAt - out.el.currentTime) / out.el.playbackRate;
+      startAt = plan.inStart - Math.max(0, ahead) * plan.rate;
+      if (startAt < 0) { await sleep(-startAt / plan.rate * 1000); if (my !== gen) return; ahead = (plan.mixAt - out.el.currentTime) / out.el.playbackRate; startAt = Math.max(0, plan.inStart - Math.max(0, ahead) * plan.rate); }
+      delay = Math.max(0, ahead);
+    }
+    inc.el.currentTime = startAt;
     try { await inc.el.play(); }
     catch { if (my === gen) { inc.clear(); toast('Click Play'); } return; }
     if (my !== gen) return;
 
     const outPlaying = out && !out.el.paused;
-    const dur = mode === 'cut' ? 0 : Math.max(0, Math.min(S.fade, typeof mode === 'number' ? mode : S.fade));
+    const dur = plan ? plan.fade : mode === 'cut' ? 0 : Math.max(0, Math.min(S.fade, typeof mode === 'number' ? mode : mode && mode.fade || S.fade));
     current = t; active = inc;
     takeFromQueue(t);
     if (sessionStack[sessionStack.length - 1] !== t) sessionStack.push(t);
     addHistory(t);
-    if (outPlaying && dur > 0.05) crossfade(inc, out, dur);
+    if (lock) { lock.inc.el.playbackRate = 1; lock = null; }
+    if (outPlaying && dur > 0.05) crossfade(inc, out, dur, delay);
     else { if (out) out.clear(); fadeInfo = null; setParam(inc.fadeG.gain, 1); }
+    if (plan && outPlaying) {
+      const n = ctx.currentTime;
+      lock = { inc, out, a: plan.a, b: t, m: plan.m, base: plan.rate, fadeStart: n + delay, fadeEnd: n + delay + dur, ramp: 64 * 60 / plan.a.bpm, jumps: 0 };
+    }
     refreshUpNext();
     updateMediaSession();
     render();
@@ -520,13 +595,36 @@ function playPlaylist(pl, t) {
 function playNow(t) { queue.unshift(t); startTrack(t, playing() ? S.fade : 'cut'); }
 function enqueue(t) { queue.push(t); refreshUpNext(); toast('Added to the queue: ' + t.title); }
 
-// the blend starts at the right moment
+// the blend starts at the right moment (a beatmatched one is prepared a little ahead)
 setInterval(() => {
-  if (busy || !playing() || fadeInfo) return;
+  if (busy || !playing() || fadeInfo || !upNext) return;
   const t = active.track, el = active.el, p = points(t, el.duration);
   if (!p.dur) return;
-  if (el.currentTime >= p.mixAt && upNext) startTrack(upNext, Math.max(0.05, Math.min(p.fade, p.end - el.currentTime)));
+  const plan = mixPlan(t, upNext);
+  if (plan.beat) { if (el.currentTime >= plan.mixAt - 0.8 && el.currentTime < plan.mixAt + 0.2) startTrack(upNext, plan); else if (el.currentTime >= plan.mixAt + 0.2) startTrack(upNext, Math.max(0.05, Math.min(plan.fade, p.end - el.currentTime))); }
+  else if (el.currentTime >= plan.mixAt) startTrack(upNext, Math.max(0.05, Math.min(plan.fade, p.end - el.currentTime)));
 }, 50);
+// Keeps the beats of the two tracks together during the blend: while the next track is still silent, a small
+// jump; then by nudging its speed. After the blend its tempo slides back to its own over 16 bars.
+let lock = null;
+setInterval(() => {
+  if (!lock || !ctx) return;
+  const L = lock, now = ctx.currentTime;
+  if (L.inc !== active || !L.inc.track || L.inc.el.paused) { L.inc.el.playbackRate = 1; lock = null; return; }
+  if (now < L.fadeEnd && L.out.track === L.a && !L.out.el.paused) {
+    const ph = (t, sec, per) => { const x = (sec - t.beat0) / per; return x - Math.floor(x); };
+    let e = ph(L.b, L.inc.el.currentTime, 60 / (L.b.bpm * L.m)) - ph(L.a, L.out.el.currentTime, 60 / L.a.bpm);
+    e -= Math.round(e);
+    const err = e * 60 / L.a.bpm;   // seconds the next track is ahead
+    L.err = err;
+    if (now < L.fadeStart - 0.1 && Math.abs(err) > 0.01 && L.jumps < 3) { L.jumps++; L.inc.el.currentTime -= err * L.base; }
+    else L.inc.el.playbackRate = L.base * (1 - Math.max(-0.03, Math.min(0.03, err * 1.5)));
+  } else {
+    const k = Math.min(1, Math.max(0, (now - L.fadeEnd) / L.ramp));
+    L.inc.el.playbackRate = L.base + (1 - L.base) * k;
+    if (k >= 1) lock = null;
+  }
+}, 40);
 
 function refill() {
   if (queue.some(playable) || !S.repeat || !queueSource) return;
@@ -537,6 +635,7 @@ function refill() {
 }
 function refreshUpNext() {
   refill();
+  if (S.keyAware && S.shuffle && hasBeat(current) && !fadeInfo && !busy) pickByKey();
   upNext = queue.find(playable) || null;
   if (upNext) requestAnalysis(upNext, true);
   saveQueue();
@@ -598,7 +697,7 @@ function measure(buf) {
   const db = p => 10 * Math.log10(p + 1e-12);
   let sum = 0, cnt = 0;
   for (const p of pw) if (db(p) > -60) { sum += p; cnt++; }
-  if (!cnt) return { dur: buf.duration, start: 0, fullEnd: buf.duration, end: buf.duration, gain: 1, loud: -99 };
+  if (!cnt) return { dur: buf.duration, start: 0, fullEnd: buf.duration, end: buf.duration, gain: 1, loud: -99, anV: AN_V };
   const rel = db(sum / cnt) - 10;
   sum = 0; cnt = 0;
   for (const p of pw) if (db(p) > -60 && db(p) > rel) { sum += p; cnt++; }
@@ -618,7 +717,148 @@ function measure(buf) {
   let fullEnd = Math.min(end, sec(wf + 10));
   if (end - start < 5) { start = 0; end = fullEnd = buf.duration; }
   const gain = Math.min(1.8, Math.max(0.2, Math.pow(10, (-14 - loud) / 20)));
-  return { dur: buf.duration, start, fullEnd, end, gain, loud };
+  const res = { dur: buf.duration, start, fullEnd, end, gain, loud, anV: AN_V };
+  try { Object.assign(res, beatInfo(buf, start, end)); } catch (e) { console.warn(e); }
+  try { res.tone = keyOf(buf, start, end); } catch (e) { console.warn(e); }
+  return res;
+}
+
+// ================= tempo, beats, bars, vocals, key =================
+const AN_V = 2;   // analysis version; tracks analyzed by an older version are analyzed again
+// Onset strength from the bass band (kicks) and the whole signal, at 128-sample steps.
+// Tempo comes from its autocorrelation, refined by how sharply the onsets line up on a beat grid.
+// Bars and phrases start where the sound changes most often. Per bar it keeps how much is going on in
+// the middle of the stereo image at 250-3500 Hz, where voices and lead melodies sit.
+function beatInfo(buf, start, end) {
+  const sr = buf.sampleRate, L = buf.getChannelData(0), R = buf.numberOfChannels > 1 ? buf.getChannelData(1) : L;
+  const H = 128, nf = Math.floor(buf.length / H), fps = sr / H;
+  const low = new Float32Array(nf), mid = new Float32Array(nf), full = new Float32Array(nf);
+  const c = f => 1 - Math.exp(-2 * Math.PI * f / sr);
+  const cLo = c(140), cH = c(250), cL = c(3500);
+  let lp = 0, hm = 0, bm = 0, hs = 0, bs = 0, i = 0;
+  for (let f = 0; f < nf; f++) {
+    let el = 0, em = 0, es = 0, ef = 0;
+    for (let k = 0; k < H; k++, i++) {
+      const m = (L[i] + R[i]) * 0.5, sd = (L[i] - R[i]) * 0.5;
+      lp += cLo * (m - lp); el += lp * lp;
+      hm += cH * (m - hm); bm += cL * (m - hm - bm); em += bm * bm;
+      hs += cH * (sd - hs); bs += cL * (sd - hs - bs); es += bs * bs;
+      ef += m * m;
+    }
+    low[f] = el; mid[f] = Math.max(0, em - 0.7 * es); full[f] = ef;
+  }
+  const fs = Math.max(1, Math.floor(start * fps)), fe = Math.min(nf, Math.floor(end * fps));
+  if (fe - fs < fps * 10) return {};
+  let ml = 0, mf = 0; for (let f = fs; f < fe; f++) { ml += low[f]; mf += full[f]; }
+  ml = ml / (fe - fs) * 0.05 + 1e-12; mf = mf / (fe - fs) * 0.05 + 1e-12;
+  const raw = new Float32Array(nf);
+  for (let f = 1; f < nf; f++)
+    raw[f] = Math.max(0, Math.log1p(low[f] / ml) - Math.log1p(low[f - 1] / ml)) + 0.5 * Math.max(0, Math.log1p(full[f] / mf) - Math.log1p(full[f - 1] / mf));
+  // remove the slowly moving part, keep the hits
+  const pre = new Float64Array(nf + 1); for (let f = 0; f < nf; f++) pre[f + 1] = pre[f] + raw[f];
+  const odf = new Float32Array(nf), W = 24;
+  for (let f = 0; f < nf; f++) { const a = Math.max(0, f - W), b = Math.min(nf, f + W + 1); odf[f] = Math.max(0, raw[f] - (pre[b] - pre[a]) / (b - a)); }
+  // tempo candidates by autocorrelation (68-185 BPM), mildly preferring the usual dance range
+  const a1 = Math.min(fe, fs + Math.floor(fps * 150));
+  const lmin = Math.floor(fps * 60 / 185), lmax = Math.ceil(fps * 60 / 68);
+  let bestL = 0, bestV = 0;
+  for (let lag = lmin; lag <= lmax; lag++) {
+    let v = 0; for (let f = fs; f + lag < a1; f++) v += odf[f] * odf[f + lag];
+    const bpm = 60 * fps / lag, w = Math.exp(-0.5 * (Math.log2(bpm / 122) / 0.7) ** 2);
+    if (v * w > bestV) { bestV = v * w; bestL = lag; }
+  }
+  if (!bestL) return {};
+  const bpm0 = 60 * fps / bestL, BINS = 64;
+  let best = { score: -1 };
+  for (let bpm = bpm0 * 0.985; bpm <= bpm0 * 1.015; bpm += 0.02) {
+    const P = fps * 60 / bpm, hist = new Float64Array(BINS);
+    for (let f = fs; f < fe; f++) if (odf[f] > 0) hist[Math.floor((f % P) / P * BINS)] += odf[f];
+    for (let k = 0; k < BINS; k++) {
+      const v = hist[k] + 0.5 * (hist[(k + 1) % BINS] + hist[(k + BINS - 1) % BINS]);
+      if (v > best.score) best = { score: v, bpm, phase: (k + 0.5) / BINS * P };
+    }
+  }
+  const bpm = best.bpm, beat = 60 / bpm, beat0 = best.phase / fps;
+  // energy per beat, then where the changes fall within 16 beats
+  const first = beat0 + Math.ceil((start - beat0) / beat) * beat;
+  const nb = Math.floor((end - first) / beat);
+  const avg = (arr, a, b) => { let v = 0; a = Math.max(0, Math.floor(a * fps)); b = Math.min(nf, Math.floor(b * fps)); for (let f = a; f < b; f++) v += arr[f]; return v / Math.max(1, b - a); };
+  const bl = [], bmid = [];
+  for (let k = 0; k < nb; k++) { const t = first + k * beat; bl.push(Math.log(1e-9 + avg(low, t, t + beat))); bmid.push(Math.log(1e-9 + avg(mid, t, t + beat))); }
+  const sc = new Float64Array(16);
+  for (let k = 1; k < nb; k++) sc[k % 16] += Math.abs(bl[k] - bl[k - 1]) + Math.abs(bmid[k] - bmid[k - 1]);
+  let j = 0; for (let k = 1; k < 16; k++) if (sc[k] > sc[j]) j = k;
+  const wrap = (t, per) => t - Math.floor(t / per) * per;
+  const phrase0 = wrap(first + j * beat, 16 * beat), bar0 = wrap(phrase0, 4 * beat);
+  // how busy the voice range is, per bar: its share of the whole sound, 0..9, where 6 is a busy bar of this
+  // track (its 85th percentile, but at least a 15 % share, so a track without vocals stays low)
+  const bar = 4 * beat, nbar = Math.ceil((buf.duration - bar0) / bar), v = [];
+  for (let k = 0; k < nbar; k++) v.push(avg(mid, bar0 + k * bar, bar0 + (k + 1) * bar) / (avg(full, bar0 + k * bar, bar0 + (k + 1) * bar) + 1e-12));
+  const inside = v.filter((x, k) => bar0 + k * bar >= start && bar0 + (k + 1) * bar <= end).sort((a, b) => a - b);
+  const ref = Math.max(0.15, inside[Math.floor(inside.length * 0.85)] || 0);
+  const bars = v.map(x => Math.min(9, Math.round(x / ref * 6))).join('');
+  return { bpm: Math.round(bpm * 100) / 100, beat0, bar0, phrase0, bars };
+}
+function fft(re, im) {
+  const n = re.length;
+  for (let i = 1, j = 0; i < n; i++) {
+    let bit = n >> 1; for (; j & bit; bit >>= 1) j ^= bit; j ^= bit;
+    if (i < j) { let t = re[i]; re[i] = re[j]; re[j] = t; t = im[i]; im[i] = im[j]; im[j] = t; }
+  }
+  for (let len = 2; len <= n; len <<= 1) {
+    const ang = -2 * Math.PI / len, wr = Math.cos(ang), wi = Math.sin(ang), h = len >> 1;
+    for (let i = 0; i < n; i += len) {
+      let cr = 1, ci = 0;
+      for (let k = 0; k < h; k++) {
+        const a = i + k, b = a + h, xr = re[b] * cr - im[b] * ci, xi = re[b] * ci + im[b] * cr;
+        re[b] = re[a] - xr; im[b] = im[a] - xi; re[a] += xr; im[a] += xi;
+        const t = cr * wr - ci * wi; ci = cr * wi + ci * wr; cr = t;
+      }
+    }
+  }
+}
+// Key from a pitch-class profile (Krumhansl-Schmuckler). Returns 0-11 for C..B major, 12-23 for C..B minor.
+function keyOf(buf, start, end) {
+  const sr = buf.sampleRate, L = buf.getChannelData(0), R = buf.numberOfChannels > 1 ? buf.getChannelData(1) : L;
+  const D = Math.max(1, Math.round(sr / 11025)), fsr = sr / D, N = 4096;
+  const pc = new Int8Array(N / 2).fill(-1);
+  for (let k = 1; k < N / 2; k++) { const f = k * fsr / N; if (f >= 80 && f <= 2000) pc[k] = ((Math.round(69 + 12 * Math.log2(f / 440)) % 12) + 12) % 12; }
+  const win = new Float64Array(N); for (let k = 0; k < N; k++) win[k] = 0.5 - 0.5 * Math.cos(2 * Math.PI * k / N);
+  const a = Math.floor(start * sr), b = Math.floor(end * sr) - N * D;
+  if (b <= a) return null;
+  const frames = Math.min(240, Math.floor((b - a) / (N * D)));
+  const chroma = new Float64Array(12), re = new Float64Array(N), im = new Float64Array(N);
+  for (let fr = 0; fr < frames; fr++) {
+    const o = a + Math.floor((b - a) * fr / frames);
+    for (let k = 0; k < N; k++) { let x = 0; for (let d = 0; d < D; d++) { const i = o + k * D + d; x += L[i] + R[i]; } re[k] = x * win[k]; im[k] = 0; }
+    fft(re, im);
+    const ch = new Float64Array(12);
+    for (let k = 1; k < N / 2; k++) if (pc[k] >= 0) ch[pc[k]] += Math.sqrt(re[k] * re[k] + im[k] * im[k]);
+    const mx = Math.max(...ch); if (mx > 0) for (let k = 0; k < 12; k++) chroma[k] += ch[k] / mx;
+  }
+  const MAJ = [6.35, 2.23, 3.48, 2.33, 4.38, 4.09, 2.52, 5.19, 2.39, 3.66, 2.29, 2.88];
+  const MIN = [6.33, 2.68, 3.52, 5.38, 2.60, 3.53, 2.54, 4.75, 3.98, 2.69, 3.34, 3.17];
+  const corr = (prof, t) => {
+    let mx = 0, my = 0; for (let i = 0; i < 12; i++) { mx += chroma[(i + t) % 12]; my += prof[i]; } mx /= 12; my /= 12;
+    let sxy = 0, sxx = 0, syy = 0;
+    for (let i = 0; i < 12; i++) { const x = chroma[(i + t) % 12] - mx, y = prof[i] - my; sxy += x * y; sxx += x * x; syy += y * y; }
+    return sxy / Math.sqrt(sxx * syy + 1e-12);
+  };
+  let key = null, bv = -2;
+  for (let t = 0; t < 12; t++) for (const [prof, off] of [[MAJ, 0], [MIN, 12]]) { const v = corr(prof, t); if (v > bv) { bv = v; key = t + off; } }
+  return key;
+}
+// Camelot wheel: 8B = C major, 8A = A minor; neighbours on the wheel mix without clashing
+function camelot(k) {
+  if (k == null) return '';
+  const major = k < 12 ? k : (k - 12 + 3) % 12;
+  return (((major * 7) % 12 + 7) % 12 + 1) + (k < 12 ? 'B' : 'A');
+}
+function keysFit(a, b) {
+  if (a == null || b == null) return true;
+  const ca = camelot(a), cb = camelot(b), na = parseInt(ca), nb = parseInt(cb);
+  if (na === nb) return true;
+  return ca.slice(-1) === cb.slice(-1) && ((na - nb + 12) % 12 === 1 || (nb - na + 12) % 12 === 1);
 }
 
 // ================= files: adding, access after reload =================
@@ -814,6 +1054,37 @@ function id3Tag(fields) {
   let o = 10; for (const f of frames) { tag.set(f, o); o += f.length; }
   return tag;
 }
+// Time-stretch without changing pitch (WSOLA): reads L/R from sample `from` at a speed given per output
+// position, writes outLen samples, then joins the rest of the track at speed 1 with a short crossfade.
+// Returns whole new channel arrays and maps times of the original track to positions in them.
+function stretchTrack(L, R, from, outLen, rateAt) {
+  const N = 2048, HOP = N / 2, SEEK = 512, n = L.length;
+  outLen = Math.ceil(outLen / HOP) * HOP;
+  const win = new Float32Array(N); for (let k = 0; k < N; k++) win[k] = 0.5 - 0.5 * Math.cos(2 * Math.PI * k / N);
+  const at = i => i >= 0 && i < n ? L[i] + R[i] : 0;
+  const match = (want, s) => {   // the frame start near s that continues best from `want`
+    let best = 0, bv = -Infinity;
+    const corr = d => { let v = 0; for (let k = 0; k < HOP; k += 4) v += at(want + k) * at(s + d + k); return v; };
+    for (let d = -SEEK; d <= SEEK; d += 8) { const v = corr(d); if (v > bv) { bv = v; best = d; } }
+    for (let d = best - 7; d <= best + 7; d++) { const v = corr(d); if (v > bv) { bv = v; best = d; } }
+    return s + best;
+  };
+  let pos = from, prev = -1;
+  const headL = new Float32Array(outLen + HOP), headR = new Float32Array(outLen + HOP);
+  for (let o = 0; o < outLen; o += HOP) {
+    let st = Math.round(pos);
+    if (prev >= 0) st = match(prev + HOP, st);
+    for (let k = 0; k < N; k++) { const i = st + k, j = o + k; if (i < 0 || i >= n || j >= headL.length) continue; headL[j] += L[i] * win[k]; headR[j] += R[i] * win[k]; }
+    prev = st; pos += HOP * rateAt(o);
+  }
+  const join = Math.min(n, Math.max(0, match(prev + HOP, Math.round(pos))));
+  for (let k = 0; k < HOP; k++) { const i = join + k; if (i < n) { headL[outLen + k] += L[i] * win[k]; headR[outLen + k] += R[i] * win[k]; } }
+  const rest = Math.max(0, n - (join + HOP)), l = new Float32Array(outLen + HOP + rest), r = new Float32Array(outLen + HOP + rest);
+  l.set(headL); r.set(headR);
+  if (rest) { l.set(L.subarray(join + HOP), outLen + HOP); r.set(R.subarray(join + HOP), outLen + HOP); }
+  const srcEnd = join + HOP, outEnd = outLen + HOP;
+  return { l, r, idx: x => x >= srcEnd ? outEnd + (x - srcEnd) : Math.round(outEnd * Math.max(0, x - from) / Math.max(1, srcEnd - from)) };
+}
 function mixEstimate(ts) {
   return ts.reduce((sum, t) => { const p = points(t, t.dur); return sum + Math.max(0, (p.mixAt || p.dur || 240) - (p.start || 0)); }, 0);
 }
@@ -930,7 +1201,7 @@ async function exportMix(pl, min, dir) {
     };
     // the last track of a part (or of the mix) plays to its real end instead of blending
     const playOut = async c => {
-      const stop = Math.min(c.len, Math.floor(c.p.end * SR));
+      const stop = Math.min(c.len, c.idx(c.p.end));
       while (c.pos < stop) {
         L[fill] = c.l[c.pos] * c.g; R[fill] = c.r[c.pos] * c.g;
         c.pos++;
@@ -946,13 +1217,13 @@ async function exportMix(pl, min, dir) {
       if (!data) { t.file = null; t.blocked = true; return null; }
       let buf;
       try { buf = await dec.decodeAudioData(data); } catch { t.error = true; return null; }
-      if (!t.analyzed || t.noAnalysis) { Object.assign(t, measure(buf)); t.noAnalysis = false; t.analyzed = true; analysisOf(t); t._done(); saveMeta(t); }
+      if (!t.analyzed || t.noAnalysis || t.anV !== AN_V) { Object.assign(t, measure(buf)); t.noAnalysis = false; t.analyzed = true; analysisOf(t); t._done(); saveMeta(t); }
       const p = points(t, buf.duration);
       const l = buf.getChannelData(0), r = buf.numberOfChannels > 1 ? buf.getChannelData(1) : l;
-      return { t, l, r, len: buf.length, pos: Math.floor(p.start * SR), p, g: S.norm && t.gain ? t.gain : 1, hl: new HP(), hr: new HP() };
+      return { t, l, r, len: buf.length, pos: Math.floor(p.start * SR), p, g: S.norm && t.gain ? t.gain : 1, hl: new HP(), hr: new HP(), idx: sec => Math.floor(sec * SR) };
     };
     const cores = pool.size ? `, encoding on ${pool.size} cores` : '';
-    let prev = null, prevFade = 0;
+    let prev = null, prevFade = 0, prevPlan = null;
     let nextP = load(list[0]);   // the next track decodes while this one is mixed
     for (let i = 0; i < list.length; i++) {
       const partNo = min ? `Part ${exp.files.length + 1}, t` : 'T';
@@ -962,10 +1233,19 @@ async function exportMix(pl, min, dir) {
       if (!cur) { exp.skipped++; continue; }
       // a new part starts here when this track would take the current one too far past the length
       if (part && part.tracklist.length && (written + fill) + (cur.p.mixAt - cur.p.start) * SR / 2 > target) {
-        if (prev) { await playOut(prev); prev = null; }
+        if (prev) { await playOut(prev); prev = null; prevPlan = null; }
         await finishPart();
       }
       if (!part) await newPart();
+      // where this track comes in: on its planned bar, at the tempo of the previous one, sliding back to its own
+      if (prev && prevPlan && prevPlan.b === cur.t) {
+        if (prevPlan.beat && Math.abs(prevPlan.rate - 1) > 0.0005) {
+          exp.step = exp.step.replace(/:.*/, '') + ': matching the tempo'; renderExport(); await tick();
+          const fadeN = Math.round(prevPlan.fade * SR), rampN = Math.round(64 * 60 / prevPlan.a.bpm * SR), r0 = prevPlan.rate;
+          const st = stretchTrack(cur.l, cur.r, Math.floor(prevPlan.inStart * SR), fadeN + rampN, o => o < fadeN ? r0 : r0 + (1 - r0) * Math.min(1, (o - fadeN) / rampN));
+          cur.l = st.l; cur.r = st.r; cur.len = st.l.length; cur.pos = 0; cur.idx = sec => st.idx(Math.floor(sec * SR));
+        } else cur.pos = Math.floor(prevPlan.inStart * SR);
+      }
       part.tracklist.push([written + fill, cur.t]);
       // blend region: previous track fades out, this one fades in
       if (prev) {
@@ -989,7 +1269,10 @@ async function exportMix(pl, min, dir) {
       }
       // this track alone until it is time to blend into the next one (or until its end)
       const last = i === list.length - 1;
-      const stop = Math.min(cur.len, Math.floor((last ? cur.p.end : cur.p.mixAt) * SR));
+      const nxt = last || !nextP ? null : await nextP;   // its analysis decides where the blend goes
+      const plan = nxt ? mixPlan(cur.t, nxt.t) : null;
+      const mixAt = plan ? plan.mixAt : cur.p.mixAt;
+      const stop = Math.min(cur.len, cur.idx(last ? cur.p.end : mixAt));
       const span = Math.max(1, stop - cur.pos);
       const from = cur.pos;
       while (cur.pos < stop) {
@@ -998,7 +1281,7 @@ async function exportMix(pl, min, dir) {
         if (++fill === CH) await flush();
         if ((cur.pos & 65535) === 0) exp.pct = (i + (cur.pos - from) / span * 0.9) / list.length;
       }
-      if (!last) { prev = cur; prevFade = Math.floor(Math.max(0.05, Math.min(cur.p.fade, cur.p.end - cur.p.mixAt)) * SR); }
+      if (!last) { prev = cur; prevPlan = plan; prevFade = Math.floor(Math.max(0.05, Math.min(plan ? plan.fade : cur.p.fade, cur.p.end - mixAt)) * SR); }
     }
     // the tracks after this one could not be read: let it play out to its real end
     if (prev) await playOut(prev);
@@ -1144,7 +1427,7 @@ function row(t, o) {
     if (t.error) info = 'cannot play';
     else if (!t.file && !t.analyzed) info = 'needs access';
     else if (!t.analyzed) info = 'analyzing…';
-    else if (!t.noAnalysis) { const p = points(t); info = (p.start > 0.3 ? 'silence ' + p.start.toFixed(1) + ' s, ' : '') + 'fades from ' + fmt(p.mixAt); }
+    else if (!t.noAnalysis) { const p = points(t); info = (hasBeat(t) ? Math.round(t.bpm) + ' BPM, ' + (t.tone != null ? camelot(t.tone) + ', ' : '') : '') + (p.start > 0.3 ? 'silence ' + p.start.toFixed(1) + ' s, ' : '') + 'fades from ' + fmt(p.mixAt); }
     else info = '';
     if (!t.file && t.analyzed && !t.error) info = 'needs access';
   }
@@ -1266,7 +1549,8 @@ function frame() {
   requestAnimationFrame(frame);
   const t = active && active.track, el = t ? active.el : null;
   if (t) {
-    const p = points(t, el.duration), d = p.dur || 1;
+    const p = points(t, el.duration), d = p.dur || 1, pl = upNext && !fadeInfo ? mixPlan(t, upNext) : null;
+    if (pl) { p.mixAt = pl.mixAt; p.fade = pl.fade; }
     $('tCur').textContent = fmt(el.currentTime);
     $('tLeft').textContent = '-' + fmt(Math.max(0, p.end - el.currentTime));
     $('bFill').style.width = (el.currentTime / d * 100) + '%';
@@ -1281,9 +1565,16 @@ function frame() {
   if (fadeInfo && ctx) {
     const k = Math.min(1, (ctx.currentTime - fadeInfo.start) / fadeInfo.dur);
     nx.className = 'next fading';
-    nx.textContent = `Crossfading from "${fadeInfo.from.track ? fadeInfo.from.track.title : ''}", ${Math.round(k * 100)} % done`;
+    nx.textContent = `Crossfading from "${fadeInfo.from.track ? fadeInfo.from.track.title : ''}", ${Math.round(Math.max(0, k) * 100)} % done` + (lock ? ', beatmatched' : '');
   } else if (upNext) {
-    nx.className = 'next'; nx.innerHTML = 'Next: <b></b>'; nx.querySelector('b').textContent = label(upNext);
+    nx.className = 'next'; nx.innerHTML = 'Next: <b></b><span></span>'; nx.querySelector('b').textContent = label(upNext);
+    const pl = current ? mixPlan(current, upNext) : null, bits = [];
+    if (hasBeat(upNext)) bits.push(Math.round(upNext.bpm) + ' BPM', camelot(upNext.tone));
+    if (pl && pl.beat) bits.push('beatmatched' + (Math.abs(pl.rate - 1) >= 0.001 ? ` at ${pl.rate > 1 ? '+' : ''}${((pl.rate - 1) * 100).toFixed(1)} %` : ''));
+    else if (pl && S.beat && pl.tooFar) bits.push('tempo too far apart to beatmatch');
+    if (pl && pl.clash) bits.push('keys clash, short blend');
+    if (pl && pl.beat && pl.vocals) bits.push('vocals overlap');
+    nx.querySelector('span').textContent = bits.length ? ' · ' + bits.filter(Boolean).join(', ') : '';
   } else { nx.className = 'next'; nx.innerHTML = '&nbsp;'; }
 
   const w = viz.clientWidth, h = viz.clientHeight;
@@ -1345,9 +1636,9 @@ const vol = $('vol'); vol.value = S.vol;
 vol.oninput = () => { S.vol = +vol.value; saveS(); if (master) master.gain.setTargetAtTime(S.vol * S.vol, ctx.currentTime, 0.03); };
 const fade = $('fade'); fade.value = S.fade; $('fadeOut').textContent = S.fade + ' s';
 fade.oninput = () => { S.fade = +fade.value; $('fadeOut').textContent = S.fade + ' s'; saveS(); scheduleRender(); };
-for (const id of ['smart', 'bassSwap', 'norm']) {
+for (const id of ['smart', 'bassSwap', 'norm', 'beat', 'keyAware']) {
   const c = $(id); c.checked = S[id];
-  c.onchange = () => { S[id] = c.checked; saveS(); if (id === 'norm') for (const d of decks) d.applyNorm(false); scheduleRender(); };
+  c.onchange = () => { S[id] = c.checked; saveS(); if (id === 'norm') for (const d of decks) d.applyNorm(false); refreshUpNext(); };
 }
 document.addEventListener('keydown', e => {
   if (e.target.tagName === 'INPUT' && e.target.type !== 'range' && e.target.type !== 'checkbox') return;
