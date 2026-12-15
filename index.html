@@ -207,7 +207,7 @@
   <section class="list" id="list"></section>
   <footer class="credits">
     <span>Made by DejvoLD © 2026</span>
-    <span>Crossfade v2.3.0</span>
+    <span>Crossfade v2.3.1</span>
     <nav>
       <a href="https://www.instagram.com/david.babjarcik/" target="_blank" rel="noreferrer" title="Instagram" aria-label="Instagram"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.25" cy="6.75" r=".9" fill="currentColor" stroke="none"/></svg></a>
       <a href="https://discord.com/users/521259942204932096" target="_blank" rel="noreferrer" title="Discord" aria-label="Discord"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M20.317 4.3698a19.7913 19.7913 0 00-4.8851-1.5152.0741.0741 0 00-.0785.0371c-.211.3753-.4447.8648-.6083 1.2495-1.8447-.2762-3.68-.2762-5.4868 0-.1636-.3933-.4058-.8742-.6177-1.2495a.077.077 0 00-.0785-.037 19.7363 19.7363 0 00-4.8852 1.515.0699.0699 0 00-.0321.0277C.5334 9.0458-.319 13.5799.0992 18.0578a.0824.0824 0 00.0312.0561c2.0528 1.5076 4.0413 2.4228 5.9929 3.0294a.0777.0777 0 00.0842-.0276c.4616-.6304.8731-1.2952 1.226-1.9942a.076.076 0 00-.0416-.1057c-.6528-.2476-1.2743-.5495-1.8722-.8923a.077.077 0 01-.0076-.1277c.1258-.0943.2517-.1923.3718-.2914a.0743.0743 0 01.0776-.0105c3.9278 1.7933 8.18 1.7933 12.0614 0a.0739.0739 0 01.0785.0095c.1202.099.246.1981.3728.2924a.077.077 0 01-.0066.1276 12.2986 12.2986 0 01-1.873.8914.0766.0766 0 00-.0407.1067c.3604.698.7719 1.3628 1.225 1.9932a.076.076 0 00.0842.0286c1.961-.6067 3.9495-1.5219 6.0023-3.0294a.077.077 0 00.0313-.0552c.5004-5.177-.8382-9.6739-3.5485-13.6604a.061.061 0 00-.0312-.0286zM8.02 15.3312c-1.1825 0-2.1569-1.0857-2.1569-2.419 0-1.3332.9555-2.4189 2.157-2.4189 1.2108 0 2.1757 1.0952 2.1568 2.419 0 1.3332-.9555 2.4189-2.1569 2.4189zm7.9748 0c-1.1825 0-2.1569-1.0857-2.1569-2.419 0-1.3332.9554-2.4189 2.1569-2.4189 1.2108 0 2.1757 1.0952 2.1568 2.419 0 1.3332-.946 2.4189-2.1568 2.4189Z"/></svg></a>
@@ -300,7 +300,7 @@ function makeTrack(m) {
   return t;
 }
 function saveMeta(t) {
-  const an = t.analyzed && !t.noAnalysis ? { dur: t.dur, start: t.start, end: t.end, fullEnd: t.fullEnd, gain: t.gain, loud: t.loud, anV: t.anV, bpm: t.bpm, beat0: t.beat0, bar0: t.bar0, phrase0: t.phrase0, bars: t.bars, tone: t.tone, mood: t.mood, steady: t.steady } : null;
+  const an = t.analyzed && !t.noAnalysis ? { dur: t.dur, start: t.start, end: t.end, fullEnd: t.fullEnd, gain: t.gain, loud: t.loud, anV: t.anV, bpm: t.bpm, beat0: t.beat0, bar0: t.bar0, phrase0: t.phrase0, bars: t.bars, tone: t.tone, mood: t.mood, steady: t.steady, gridP: t.gridP, grid0: t.grid0 } : null;
   dbPut('files', { key: t.key, name: t.name, path: t.path, size: t.size, handle: t.handle || undefined, an });
 }
 const playable = t => !!t && !t.error && !t.blocked && !!(t.file || t.handle);
@@ -767,7 +767,7 @@ function measure(buf) {
 }
 
 // ================= tempo, beats, bars, vocals, key =================
-const AN_V = 5;   // analysis version; tracks analyzed by an older version are analyzed again
+const AN_V = 6;   // analysis version; tracks analyzed by an older version are analyzed again
 // Onset strength from the bass band (kicks) and the whole signal, at 128-sample steps.
 // Tempo comes from its autocorrelation, refined by how sharply the onsets line up on a beat grid.
 // Bars and phrases start where the sound changes most often. Per bar it keeps how much is going on in
@@ -859,10 +859,22 @@ function beatInfo(buf, start, end) {
   const mood = [sl / sf, sm / sf].map(x => Math.round(x * 1000) / 1000);
   // how steady the beat is: the share of 4-bar stretches with a clear, even kick. Music played live without a
   // drum machine (old recordings, ballads) has a tempo, but not one two tracks could be locked to
-  let segs = 0, ok = 0;
-  for (let s = start; s + 4 * bar <= end; s += 4 * bar) { segs++; if (fitBeats(L, R, sr, s, 4 * bar, beat)) ok++; }
-  const steady = segs ? Math.round(ok / segs * 100) / 100 : 0;
-  return { bpm: Math.round(bpm * 100) / 100, beat0, bar0, phrase0, bars, mood, steady };
+  let segs = 0;
+  const fits = [];
+  for (let s = start; s + 4 * bar <= end; s += 4 * bar) { segs++; const f = fitBeats(L, R, sr, s, 4 * bar, beat); if (f) fits.push(f); }
+  const steady = segs ? Math.round(fits.length / segs * 100) / 100 : 0;
+  // the beat as most of the track has it: in some parts the bass plays between the kicks and a stretch of
+  // 4 bars alone can take it for the beat. The period and phase most of the stretches agree on (to 2 %)
+  let gridP = beat, grid0 = beat0, bestN = 0;
+  for (let P = beat * 0.998; P <= beat * 1.002; P += beat * 0.00005) {
+    const h = new Float64Array(50);
+    for (const f of fits) h[Math.floor(((f.t0 / P) % 1 + 1) % 1 * 50) % 50] += f.con;
+    for (let j = 0; j < 50; j++) {
+      const v = h[(j + 49) % 50] + h[j] + h[(j + 1) % 50];
+      if (v > bestN) { bestN = v; gridP = P; grid0 = (j + 0.5) / 50 * P; }
+    }
+  }
+  return { bpm: Math.round(bpm * 100) / 100, beat0, bar0, phrase0, bars, mood, steady, gridP, grid0 };
 }
 function fft(re, im) {
   const n = re.length;
@@ -1207,14 +1219,23 @@ function alignPlan(plan, La, Ra, aIdx, srA, Lb, Rb, srB) {
   // as close to the blend as possible; a breakdown or a drumless intro there makes it look further away
   const endA = Math.min(La.length / srA, aSec + Math.min(plan.fade, 32 * beatA));
   let fa = null, fb = null;
-  for (const pre of [32, 96, 160]) {
+  for (const pre of [8, 32, 96, 160]) {
     const a = Math.max(0, aSec - pre * beatA);
     if ((fa = fitBeats(La, Ra, srA, a, endA - a, beatA)) || a === 0) break;
   }
-  for (const len of [64, 128, 192]) {
+  for (const len of [32, 64, 128, 192]) {
     const secs = Math.min(Lb.length / srB - plan.inStart, len * beatB);
     if ((fb = fitBeats(Lb, Rb, srB, plan.inStart, secs, beatB)) || secs < len * beatB) break;
   }
+  // a stretch can take the bass between the kicks for the beat: move it half a beat if the track's own grid says so.
+  // toTrack turns a time of the audio given into a time of the track
+  const snap = (f, t, toTrack) => {
+    if (!f || !t.gridP) return f;
+    const ph = ((toTrack(f.t0) - t.grid0) / t.gridP % 1 + 1) % 1;
+    return ph > 0.25 && ph < 0.75 ? Object.assign({}, f, { t0: f.t0 + f.period / 2 }) : f;
+  };
+  const aTrack = x => plan.mixAt + (x - aSec) * plan.aRate, bTrack = x => x;
+  fa = snap(fa, plan.a, aTrack); fb = snap(fb, plan.b, bTrack);
   // one grid for each track: the speed and the start of the incoming track
   let rate = plan.rate, inStart = plan.inStart, grid = false;
   if (fa && fb && Math.abs(fb.period / fa.period / plan.rate - 1) < 0.012) {
@@ -1230,7 +1251,7 @@ function alignPlan(plan, La, Ra, aIdx, srA, Lb, Rb, srB) {
   // both have a clear beat, by the offset most of them agree on
   const seg = 16 * beatA, offs = [];
   for (let t = 0; t + seg <= Math.min(plan.fade, La.length / srA - aSec) + 1e-6; t += seg) {
-    const la = fitBeats(La, Ra, srA, aSec + t, seg, beatA), lb = la && fitBeats(Lb, Rb, srB, inStart + t * rate, seg * rate, beatB);
+    const la = snap(fitBeats(La, Ra, srA, aSec + t, seg, beatA), plan.a, aTrack), lb = la && snap(fitBeats(Lb, Rb, srB, inStart + t * rate, seg * rate, beatB), plan.b, bTrack);
     if (!la || !lb) continue;
     const e = ((lb.t0 - inStart) / rate - (la.t0 - aSec)) / beatA;
     offs.push(e - Math.round(e));

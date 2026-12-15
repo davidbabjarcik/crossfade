@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.3.1 – 2026-12-15
+
+### Fixed
+- Some blends were off by half a beat. In parts of many house tracks the bass plays between the kicks, and the beat measured around a blend could lock onto it. The analysis now finds where the beat is in most of the track, and every measurement at a blend is held to that. Tested on 61 blends of 30 tracks from different genres: 77 % of the 4-bar stretches within 20 ms, against 68 % before. The library is analyzed again once.
+- The beat is first measured right around the blend, and further away only if it is not clear there.
+
 ## 2.3.0 – 2026-12-15
 
 ### Changed
