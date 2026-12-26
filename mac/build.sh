@@ -8,11 +8,11 @@ tmp=$(mktemp -d); trap 'rm -rf "$tmp"' EXIT
 
 rm -rf "$app"
 mkdir -p "$app/Contents/MacOS" "$app/Contents/Resources"
-cp index.html lame.min.js "$app/Contents/Resources/"
+cp index.html lame.min.js mac/bridge.js "$app/Contents/Resources/"
 chmod 644 "$app/Contents/Resources/"*
 
 for arch in arm64 x86_64; do
-  swiftc -O -target "$arch-apple-macos13.0" -runtime-compatibility-version none mac/launcher.swift -o "$tmp/$arch" &
+  swiftc -O -target "$arch-apple-macos13.0" -runtime-compatibility-version none mac/app.swift -o "$tmp/$arch" &
 done
 swiftc mac/icon.swift -o "$tmp/icon" &
 for job in $(jobs -p); do wait "$job"; done
@@ -32,7 +32,8 @@ cat > "$app/Contents/Info.plist" <<PLIST
   <key>CFBundleShortVersionString</key><string>$version</string>
   <key>CFBundleVersion</key><string>$version</string>
   <key>LSMinimumSystemVersion</key><string>13.0</string>
-  <key>LSUIElement</key><true/>
+  <key>LSApplicationCategoryType</key><string>public.app-category.music</string>
+  <key>NSHumanReadableCopyright</key><string>Made by DejvoLD © 2026</string>
   <key>NSHighResolutionCapable</key><true/>
 </dict></plist>
 PLIST

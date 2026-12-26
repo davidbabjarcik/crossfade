@@ -8,11 +8,11 @@ A music player that crossfades tracks on its own. It first analyzes every track:
 
 ### Mac
 
-Download `Crossfade-<version>-mac.zip` from [Releases](https://github.com/davidbabjarcik/crossfade/releases), unzip it and move Crossfade to Applications. It needs macOS 13 or later and Chrome, Edge or Brave, because it opens the player in a window of that browser. While it runs, the Dock also shows the icon of the browser.
+Download `Crossfade-<version>-mac.zip` from [Releases](https://github.com/davidbabjarcik/crossfade/releases), unzip it and move Crossfade to Applications. It needs macOS 13 or later and no browser: the player runs on the web engine built into macOS.
 
 The app is not signed with an Apple certificate, so macOS blocks it the first time. Try to open it once, then go to System Settings > Privacy & Security and choose Open Anyway.
 
-Crossfade has its own browser profile in `~/Library/Application Support/Crossfade`. Playlists and history are stored there, apart from your normal browsing.
+The Mac app remembers where your music is, so the tracks are ready after it is reopened. The media keys work too. When you add music from Documents, Downloads or another drive, macOS asks once whether Crossfade may read it, and may ask again after an update.
 
 To build the app yourself, install the Xcode command line tools and run `mac/build.sh`. The result is in `dist`.
 
@@ -42,7 +42,7 @@ chrome.exe --app="file:///<path to the folder>/index.html"
 
 ![Export options for a playlist](docs/screenshots/export.png)
 
-After the app is reopened, the tracks need access again, or you choose the music folder, because the browser does not remember the files by itself.
+In a browser, the tracks need access again after the app is reopened, or you choose the music folder, because the browser does not remember the files by itself.
 
 ## Changes
 

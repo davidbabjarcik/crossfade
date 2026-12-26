@@ -1,5 +1,15 @@
 # Changelog
 
+## 2.5.0 – 2026-12-26
+
+### Changed
+- Crossfade for Mac no longer needs Chrome, Edge or Brave. It is an app of its own, built on the web engine in macOS, and only its own icon is in the Dock.
+- The Mac app remembers where the music is, so tracks do not need access again after it is reopened.
+- The library of the Mac app is stored in a new place. Playlists made in 2.4.0 are not carried over.
+
+### Added
+- Media keys and Now Playing on the Mac.
+
 ## 2.4.0 – 2026-12-26
 
 ### Added
