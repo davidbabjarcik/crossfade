@@ -6,6 +6,18 @@ A music player that crossfades tracks on its own. It first analyzes every track:
 
 ## Running it
 
+### Mac
+
+Download `Crossfade-<version>-mac.zip` from [Releases](https://github.com/davidbabjarcik/crossfade/releases), unzip it and move Crossfade to Applications. It needs macOS 13 or later and Chrome, Edge or Brave, because it opens the player in a window of that browser. While it runs, the Dock also shows the icon of the browser.
+
+The app is not signed with an Apple certificate, so macOS blocks it the first time. Try to open it once, then go to System Settings > Privacy & Security and choose Open Anyway.
+
+Crossfade has its own browser profile in `~/Library/Application Support/Crossfade`. Playlists and history are stored there, apart from your normal browsing.
+
+To build the app yourself, install the Xcode command line tools and run `mac/build.sh`. The result is in `dist`.
+
+### Windows and other systems
+
 Open `index.html` in Chrome or Edge. To run it as a window of its own:
 
 ```

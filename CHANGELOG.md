@@ -1,5 +1,12 @@
 # Changelog
 
+## 2.4.0 – 2026-12-26
+
+### Added
+- Crossfade for Mac: an app with its own icon that opens the player in a window of Chrome, Edge or Brave. Clicking it again brings the open window to the front.
+- The Mac app has its own browser profile and turns on folder access in it, which Brave has off by default.
+- `mac/build.sh` builds the app for Apple silicon and Intel.
+
 ## 2.3.1 – 2026-12-15
 
 ### Fixed
